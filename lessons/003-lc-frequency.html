@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第三课 · LC 谐振、滤波与频率世界</title><link rel="stylesheet" href="../assets/style.css">
+<style>
+body{max-width:900px}h1{margin-bottom:.4em}.lead{font-size:1.12em}.tag{color:var(--accent);font-weight:700}.steps,.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.steps a,.metric{border:1px solid #8885;border-radius:10px;padding:12px;text-decoration:none}.metric small{display:block}.metric strong{font-size:1.25em}.buttons{display:flex;gap:8px;flex-wrap:wrap}button{border:1px solid #8887;border-radius:8px;padding:7px 12px;cursor:pointer}button[aria-pressed=true]{background:var(--accent);color:white}.demo{border:1px solid #8885;border-radius:12px;padding:16px;margin:18px 0}.demo h3{margin-top:0}.note{border-left:3px solid var(--accent);padding:6px 12px;background:#8881}.wire{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.9em}.green{color:#16866c}.blue{color:#3478d4}.orange{color:#c77718}.purple{color:#9570c6}.bar{height:12px;border-radius:8px;background:#8883;overflow:hidden}.bar i{display:block;height:100%;background:#16866c}label{display:block;margin-top:12px}svg text{fill:currentColor;font-family:system-ui,sans-serif}svg .axis{stroke:currentColor;opacity:.45;fill:none}svg .grid{stroke:currentColor;opacity:.18;stroke-dasharray:4 4}svg .curve{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}details{border-top:1px solid #8884;padding:10px 0}.tablewrap{overflow:auto}nav a{margin-right:14px}svg{display:block} .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.split{grid-template-columns:1fr}.demo{padding:10px}}
+</style></head><body>
+<nav><a href="../index.html">← 课程首页</a><a href="002-half-bridge.html">← 第二课 · 双开关电源</a></nav>
+<p class="tag">LESSON 03 · 从时域走向频域</p><h1>LC 谐振、滤波与频率世界</h1>
+<p class="lead">电感让电流连续，电容让电压连续。为什么它们组合起来，既能产生振荡，又能筛选频率，甚至能成为控制能量传递的工具？</p>
+<p>第二课已经从能量流动建立了双开关 Buck 的动态模型。这一课沿着同一条主线，从储能与振荡进入频率响应，再回到 PWM、Buck 与 LLC。</p>
+<div class="steps"><a href="#energy"><b>01 理解能量</b><br><small>LC 振荡与 RLC 阻尼</small></a><a href="#frequency"><b>02 理解频率</b><br><small>阻抗、滤波与傅里叶</small></a><a href="#power"><b>03 回到电源</b><br><small>PWM、Buck 与 LLC</small></a></div>
+
+<h2 id="energy">第一层 · 理解能量与振荡</h2>
+<h3>1. 电感与电容的对偶性</h3>
+<p>你可以把电感理解成电路中的惯性，把电容理解成电路中的弹性。它们并非相互对抗，而是分别约束两个状态量的变化速度。</p>
+<div class="tablewrap"><table><thead><tr><th>特性</th><th>电感 L</th><th>电容 C</th></tr></thead><tbody><tr><td>连续量</td><td>电流 i</td><td>电压 u</td></tr><tr><td>变化规律</td><td>u = L·di/dt</td><td>i = C·du/dt</td></tr><tr><td>储能</td><td>½Li²（磁场）</td><td>½Cu²（电场）</td></tr><tr><td>机械类比</td><td>质量 m</td><td>柔顺度 1/k</td></tr><tr><td>理想直流稳态</td><td>短路</td><td>开路</td></tr></tbody></table></div>
+<h3>2. 把带电电容接到电感上</h3>
+<p>初始电容有电压而电感电流为零。电容先放电，电流逐渐增大；电容电压到零时，电感电流不能立刻停止，继续给电容反向充电。随后过程反向重复。理想无损 LC 中，电场能与磁场能的总和不变。</p>
+<div class="formula">f₀ = 1 / (2π√LC)　　T₀ = 1/f₀</div>
+<div class="demo"><h3>实验 1 · LC 振荡与机械振子</h3>
+<p>初始电容 +12V，初始电流 0A；规定放电电流为正。拖动进程或播放，观察能量如何交换。此处是独立的理想 LC 回路，不包含半桥二极管钳位。</p>
+<div class="split"><label>电感 L：<output id="lcLout"></output><input type="range" id="lcL" min="10" max="1000" step="10" value="100"></label><label>电容 C：<output id="lcCout"></output><input type="range" id="lcC" min="1" max="100" step="1" value="10"></label></div>
+<div class="buttons"><button id="lcPlay" aria-pressed="false">播放</button><button id="lcReset">复位</button></div>
+<label>振荡进程：<output id="phaseOut"></output><input type="range" id="lcPhase" min="0" max="1000" value="0"></label>
+<svg viewBox="0 0 700 220" role="img" aria-label="LC 回路与弹簧质量振子的能量交换">
+<defs><marker id="lcArrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#16866c"/></marker></defs>
+<g class="wire"><path d="M60 60 H110 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0 H280 V100 M260 100 H300 M260 114 H300 M280 114 V170 H60 V60"/><path d="M365 55 V170 H665 M365 60 L353 70 M365 85 L353 95 M365 110 L353 120 M365 135 L353 145"/></g>
+<path id="lcCoil" d="M110 60 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0" fill="none" stroke="#3478d4" stroke-width="3"/>
+<path id="lcCap" d="M260 100 H300 M260 114 H300" fill="none" stroke="#c77718" stroke-width="3"/>
+<path id="lcDir" stroke="#16866c" stroke-width="3" fill="none" marker-end="url(#lcArrow)"/>
+<path id="spring" fill="none" stroke="#c77718" stroke-width="3"/>
+<rect id="mass" x="530" y="95" width="56" height="58" rx="7" fill="#3478d4" fill-opacity=".2" stroke="#3478d4"/>
+<path d="M530 170 V60" class="grid"/><text id="massText" x="558" y="128" font-size="18" text-anchor="middle">m</text>
+<g font-size="15"><text x="145" y="28" text-anchor="middle">L · 磁场</text><text x="250" y="128" text-anchor="end">C</text><text id="capSign" x="309" y="99">+</text><text id="capSign2" x="309" y="124">−</text><text x="170" y="202" text-anchor="middle">LC 电路</text><text x="515" y="202" text-anchor="middle">机械振子（归一化类比）</text></g></svg>
+<div class="metrics"><div class="metric"><small>电容电压</small><strong id="lcV"></strong></div><div class="metric"><small>放电电流</small><strong id="lcI"></strong></div><div class="metric"><small>固有频率</small><strong id="lcF"></strong></div><div class="metric"><small>周期 / 总储能</small><strong id="lcT"></strong></div></div>
+<p class="orange">电场能 / 弹性势能：<output id="ecOut"></output></p><div class="bar"><i id="ecBar" style="background:#c77718"></i></div>
+<p class="blue">磁场能 / 动能：<output id="elOut"></output></p><div class="bar"><i id="elBar" style="background:#3478d4"></i></div>
+<svg id="lcPlot" viewBox="0 0 700 210" role="img" aria-label="电压和电流随振荡相位的变化"></svg>
+<div class="legend"><span class="orange">━━ 电压 / V₀</span><span class="blue">━━ 电流 / I峰值</span></div><small>播放速度为教学慢动作，与真实微秒级周期无关；改变 L、C 会改变真实频率和电流峰值。</small></div>
+<p>数学上，LC 的电压满足 d²u/dt² + u/(LC)=0。弹簧振子满足 d²x/dt² + (k/m)x=0。两者具有相同形式，正是控制理论能跨越不同物理系统的原因。</p>
+<h3>3. 加入电阻：为什么振荡会衰减？</h3>
+<p>真实电路中存在电阻、磁芯损耗等。以串联 RLC 为例，电阻消耗能量，dE/dt = −Ri²。因此没有外部补充能量时，振荡最终衰减。阻尼比 ζ = (R/2)√(C/L)，ζ=1 是临界阻尼。</p>
+<div class="demo"><h3>实验 2 · 从无阻尼到过阻尼</h3>
+<p>初始电容 12V、电流 0A，L=100μH，C=10μF。横轴按无阻尼周期 T₀ 归一化，纵轴显示归一化电压、电流和剩余总能量。曲线使用串联 RLC 自由响应的解析解。</p>
+<label>阻尼比 ζ：<output id="zOut"></output><input type="range" id="z" min="0" max="2" step=".01" value=".15"></label>
+<div class="buttons"><button data-z="0">无阻尼</button><button data-z=".15">欠阻尼</button><button data-z="1">临界阻尼</button><button data-z="2">过阻尼</button></div>
+<div class="metrics"><div class="metric"><small>等效串联电阻</small><strong id="rOut"></strong></div><div class="metric"><small>响应类型</small><strong id="zMode"></strong></div></div>
+<svg id="rlcPlot" viewBox="0 0 700 245" role="img" aria-label="RLC 电压电流衰减曲线"></svg><div class="legend"><span class="orange">━━ 电容电压 / V₀</span><span class="blue">━━ 放电电流 / I峰值(无阻尼)</span><span class="green">━━ 剩余总能量 / E₀</span></div>
+<p id="zText" class="note"></p><small>实际 Buck 是串联电感、并联电容与负载的网络，阻尼参数不能直接照搬此串联 RLC 模型。</small></div>
+
+<h2 id="frequency">第二层 · 理解频率、滤波与傅里叶</h2>
+<h3>4. 为什么电感和电容对频率的态度相反？</h3>
+<p>对正弦稳态信号，电感感抗随频率增大，电容容抗随频率减小；它们的复阻抗相位相反（jωL 和 1/jωC）。电抗的大小不是发热电阻。</p>
+<div class="formula">X<sub>L</sub> = 2πfL　　X<sub>C</sub> = 1/(2πfC)</div>
+<div class="demo"><h3>实验 3 · 扫描频率，观察感抗与容抗</h3><p>固定 L=1mH、C=100μF。频率横轴和阻抗纵轴均为对数刻度；曲线交点满足 XL=XC。</p>
+<label>频率：<output id="freqOut"></output><input id="freq" type="range" min="1" max="5" step=".02" value="3"></label>
+<div class="buttons"><button id="goRes">跳到谐振频率</button></div>
+<svg id="impPlot" viewBox="0 0 700 260" role="img" aria-label="电感和电容的对数阻抗曲线"></svg>
+<div class="legend"><span class="blue">━━ 感抗 XL</span><span class="orange">━━ 容抗 XC</span></div>
+<div class="metrics"><div class="metric"><small>感抗</small><strong id="xl"></strong></div><div class="metric"><small>容抗</small><strong id="xc"></strong></div><div class="metric"><small>谐振频率</small><strong>503.29 Hz</strong></div></div>
+<p class="note">在串联 LC 中，电抗在谐振点相互抵消，但电感和电容各自的电压仍可能很大。有损 RLC 的总阻抗在此处等于 R。</p></div>
+<h3>5. 同一组 RLC，三个输出端就是三种滤波器</h3>
+<p>对同一个串联 RLC 电路，从 C 两端取输出是低通，从 R 两端取输出是带通，从 L 两端取输出是高通。低通保留低频（包括直流），带通选择某一段频率，高通衰减低频。滤波器通常不是理想的砖墙，谐振峰与带宽取决于阻尼。</p>
+<div class="demo"><h3>实验 4 · 切换低通、带通、高通</h3>
+<div class="buttons" id="filterButtons"><button data-filter="low" aria-pressed="true">低通 · C</button><button data-filter="band" aria-pressed="false">带通 · R</button><button data-filter="high" aria-pressed="false">高通 · L</button></div>
+<svg viewBox="0 0 700 180" role="img" aria-label="串联RLC电路以及不同的输出取样端"><g class="wire"><path d="M60 60 H115 L125 50 L140 70 L155 50 L170 70 L185 50 L195 60 H245 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0 H425 M425 43 V77 M439 43 V77 M439 60 H630 V140 H60 V118 M60 82 V60"/><circle cx="60" cy="100" r="18"/><path d="M48 100 q6 -13 12 0 q6 13 12 0"/></g><g font-size="17"><text x="155" y="28" text-anchor="middle">R</text><text x="285" y="28" text-anchor="middle">L</text><text x="432" y="28" text-anchor="middle">C</text><text x="15" y="105">AC</text></g><path id="filterTap" stroke="#16866c" stroke-width="3" stroke-dasharray="5 4" fill="none"/><text id="tapLabel" x="432" y="116" font-size="14" text-anchor="middle">输出</text></svg>
+<label>品质因数 Q：<output id="qOut"></output><input id="q" type="range" min=".2" max="5" step=".01" value=".71"></label>
+<label>测试频率 f/f₀：<output id="filterFreqOut"></output><input id="filterFreq" type="range" min="-2" max="2" step=".01" value="0"></label>
+<svg id="filterPlot" viewBox="0 0 700 270" role="img" aria-label="滤波器幅频响应与当前频率"></svg>
+<div class="metrics"><div class="metric"><small>当前幅值增益</small><strong id="gainOut"></strong></div><div class="metric"><small>分贝</small><strong id="dbOut"></strong></div><div class="metric"><small>相位（相对于输入）</small><strong id="angleOut"></strong></div></div>
+<p id="filterText" class="note"></p>
+<div class="formula">r=f/f₀，Q=√(L/C)/R<br>|H<sub>C</sub>|=1/√[(1−r²)²+(r/Q)²]<br>|H<sub>R</sub>|=(r/Q)·|H<sub>C</sub>|　　|H<sub>L</sub>|=r²·|H<sub>C</sub>|</div>
+<small>串联 RLC、理想正弦稳态、电压取样不额外加载电路。对数幅频图用 20log₁₀|H|，0dB 表示幅值相等。</small></div>
+<h3>6. 傅里叶：方波为什么可以由正弦波组成？</h3>
+<p>周期信号可以用直流项和整数倍基频的正弦、余弦项展开，这就是傅里叶级数。傅里叶变换把频率分解推广到更一般的信号；DFT 是有限离散样本上的变换，FFT 是高效计算 DFT 的算法。</p>
+<div class="formula">f(t)=A₀+Σ[aₙcos(nωt)+bₙsin(nωt)]</div>
+<p>对于从零时刻开始为正、幅值 ±1、占空比 50% 的对称方波，没有直流与偶次谐波：</p>
+<div class="formula">f(t)=(4/π)[sin(ωt)+sin(3ωt)/3+sin(5ωt)/5+…]</div>
+<div class="demo"><h3>实验 5 · 从正弦波叠加出方波</h3>
+<div class="buttons"><button data-n="1">只有基波</button><button data-n="3">3 项</button><button data-n="10">10 项</button><button data-n="30">30 项</button></div>
+<label>叠加项数：<output id="nOut"></output><input id="n" type="range" min="1" max="40" value="3"></label>
+<svg id="harmPlot" viewBox="0 0 700 205" role="img" aria-label="一三五次谐波分别的波形"></svg><small>上图分别画出基波、三次、五次谐波，采用相同幅值尺度。</small>
+<svg id="fourierPlot" viewBox="0 0 700 225" role="img" aria-label="傅里叶级数叠加与目标方波"></svg>
+<div class="legend"><span class="blue">━━ 叠加结果</span><span>┄ 理想方波</span></div>
+<svg id="spectrumPlot" viewBox="0 0 700 200" role="img" aria-label="方波的单边幅值谱"></svg>
+<small>频谱画出前 15 次谐波中的已选择成分，幅值为 4/(nπ)。完整重建还需要相位。跳变点附近的过冲不会随项数增加完全消失，称为吉布斯现象。</small></div>
+<p class="note">时域描述每一时刻的电压；频域描述这个波形包含哪些频率、每个频率的幅值和相位。它们是同一个信号的两种表示。</p>
+
+<h2 id="power">第三层 · 回到开关电源</h2>
+<h3>7. Buck 是怎样利用低通特性的？</h3>
+<p>理想连续导通 Buck 的开关节点在 0V 与 Vin 之间切换，平均值是 Vin×D。它本来就含有直流分量和开关频率及整数倍谐波。串联 L、并联 C 和 R 组成二阶低通网络，使直流保留、高频衰减。这里与上一节串联 RLC 的拓扑不同。</p>
+<svg viewBox="0 0 700 150" role="img" aria-label="Buck开关节点与LC低通网络"><g class="wire"><rect x="15" y="25" width="110" height="100" rx="6"/><path d="M125 45 H210 q10 -25 20 0 q10 -25 20 0 q10 -25 20 0 q10 -25 20 0 H630 V68 L620 76 L640 86 L620 96 L630 104 V125 H125 M460 45 V80 M440 80 H480 M440 92 H480 M460 92 V125"/></g><circle cx="460" cy="45" r="4" fill="currentColor"/><g font-size="16"><text x="70" y="69" text-anchor="middle">双开关</text><text x="70" y="90" text-anchor="middle">PWM</text><text x="160" y="32">SW</text><text x="250" y="20" text-anchor="middle">L</text><text x="490" y="90">C</text><text x="648" y="90">R</text><text x="590" y="32">Vout</text></g></svg>
+<div class="formula">H(jω)=1 / [1−ω²LC+jωL/R]</div>
+<div class="demo"><h3>实验 6 · PWM 频谱与 Buck 输出纹波</h3>
+<p>Vin=48V，理想 LC 低通的固有频率设为 2kHz，Q=1/√2。改变占空比和开关频率，观察每次谐波通过滤波器后的变化。</p>
+<label>占空比 D：<output id="dutyOut"></output><input id="duty" type="range" min="5" max="95" value="25"></label>
+<label>开关频率：<output id="swOut"></output><input id="sw" type="range" min="10" max="100" step="5" value="80"></label>
+<svg id="pwmPlot" viewBox="0 0 700 200" role="img" aria-label="PWM与滤波后输出波形"></svg>
+<div class="legend"><span class="blue">━━ 开关节点电压</span><span class="green">━━ LC 输出</span></div>
+<svg id="buckSpectrum" viewBox="0 0 700 210" role="img" aria-label="滤波前后的直流与谐波幅值"></svg>
+<div class="legend"><span class="blue">■ 滤波前</span><span class="green">■ 滤波后</span></div>
+<svg id="ripplePlot" viewBox="0 0 700 200" role="img" aria-label="去除直流平均值后的输出纹波放大图"></svg>
+<div class="metrics"><div class="metric"><small>理想输出平均值</small><strong id="dcOut"></strong></div><div class="metric"><small>基波增益</small><strong id="attenOut"></strong></div><div class="metric"><small>纹波峰峰值（近似）</small><strong id="rippleOut"></strong></div></div>
+<small>采用前 80 次谐波的稳态叠加，保留滤波器相位；纹波图单独放大。假设理想双向互补开关、线性 LC 与电阻负载，忽略 ESR、死区和闭环变化；不适用于普通单管 Buck 的断续导通模型。</small></div>
+<h3>8. 为什么 LLC 可以通过改变频率调节输出？</h3>
+<p>串联谐振回路在谐振频率附近具有较小的阻抗，固定输入电压时电流幅值较大。LLC 则在谐振电感 Lr、谐振电容 Cr 之外引入变压器的励磁电感 Lm（以及等效负载）。它的增益取决于频率、负载、Lm/Lr 等条件，不能直接当成简单的带通滤波器。</p>
+<svg viewBox="0 0 700 205" role="img" aria-label="LLC谐振网络的简化交流等效结构"><g class="wire"><rect x="15" y="42" width="110" height="130" rx="8"/><path d="M125 65 H160 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0 H265 M265 48 V82 M279 48 V82 M279 65 H355 V83 q-24 10 0 20 q-24 10 0 20 q-24 10 0 20 V172 H125 M355 65 H445 V83 q-24 10 0 20 q-24 10 0 20 q-24 10 0 20 V172 H355 M468 75 V151 M478 75 V151 M505 83 q24 10 0 20 q24 10 0 20 q24 10 0 20 M505 83 V65 H675 V172 H505 V143"/></g><circle cx="355" cy="65" r="4" fill="currentColor"/><g font-size="15"><text x="70" y="90" text-anchor="middle">高频桥</text><text x="70" y="111" text-anchor="middle">方波激励</text><text x="190" y="30" text-anchor="middle">Lr</text><text x="272" y="30" text-anchor="middle">Cr</text><text x="365" y="120">Lm</text><text x="475" y="30" text-anchor="middle">隔离变压器</text><text x="590" y="107" text-anchor="middle">副边整流</text><text x="590" y="130" text-anchor="middle">与负载</text></g><rect x="540" y="76" width="100" height="75" rx="6" fill="#16866c" fill-opacity=".08" stroke="#16866c"/></svg>
+<p>常见 LLC 控制方式是改变开关频率（PFM），利用谐振网络的增益曲线调节输出。Lr 和 Cr 定义一个串联谐振频率 1/(2π√(LrCr))；完整 LLC 还有其他特征频率及工作区间。软开关条件同样与负载、频率和器件参数有关。</p>
+<div class="tablewrap"><table><thead><tr><th>电路</th><th>主要利用的频率特性</th><th>软件控制量（典型）</th></tr></thead><tbody><tr><td>Buck</td><td>低通滤波保留平均值</td><td>PWM 占空比</td></tr><tr><td>LLC</td><td>谐振网络增益与软开关</td><td>开关频率</td></tr><tr><td>采样 / EMI 滤波</td><td>抑制不需要的频率成分</td><td>数字滤波参数（如有）</td></tr></tbody></table></div>
+<h3>9. 软件工程师的频域视角</h3>
+<p>ADC 采样得到时域数据。FFT 可以帮助定位基波、谐波和振荡成分；使用时要注意采样率、混叠、采样窗口、频率分辨率 Δf=fs/N 和幅值归一化。频谱能提示振荡来自哪里，但不能单凭峰值判断故障原因。</p>
+<h2>自测</h2>
+<details><summary>1. 电容电压为零时，LC 电路为什么没有停止振荡？</summary><p>此时理想 LC 的能量全部储存在电感磁场中，电流达到峰值，继续给电容反向充电。</p></details>
+<details><summary>2. L 增大为四倍，C 不变，固有频率变成多少？</summary><p>原来的一半。频率与 √L 成反比。</p></details>
+<details><summary>3. 为什么串联 RLC 的谐振电流最大？</summary><p>固定输入电压下，感抗与容抗抵消，阻抗的模最小为 R，电流幅值为 U/R。理想无损 R=0 时不存在有限的谐振稳态。</p></details>
+<details><summary>4. 48V PWM 占空比 25%，开关频率 80kHz，直流分量是多少？</summary><p>12V；还包含 80kHz 的整数倍谐波，但不是每次谐波都非零，例如第四次为零。</p></details>
+<details><summary>5. 提高开关频率为什么有利于减小同一 LC 的稳态纹波？</summary><p>当谐波远高于滤波器固有频率时，低通网络对这些成分的幅值衰减更强。现实中还要权衡开关损耗、寄生参数及 EMI。</p></details>
+<h2>本课小结</h2><p class="note">时域：能量在电感和电容之间交换。频域：同一套物理规律决定了不同频率成分的增益和相位。控制：软件借助这些规律调节功率流动。</p>
+<p>下一课建议：传递函数、波特图与闭环稳定性——为什么一个 PI 控制器既能稳定母线电压，也可能引起振荡？</p>
+<nav><a href="../index.html">返回课程首页</a><a href="002-half-bridge.html">复习第二课</a></nav>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),tau=2*Math.PI,colors={blue:"#3478d4",green:"#16866c",orange:"#c77718",purple:"#9570c6"};
+const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
+const line=(d,c,w=2.5,extra="")=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linejoin="round" stroke-linecap="round" '+extra+'/>';
+const label=(x,y,s,anchor="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="12">'+s+'</text>';
+const dot=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="'+c+'"/>';
+const fmt=x=>Math.abs(x)>=1000?(x/1000).toFixed(2)+" kHz":x.toFixed(2)+" Hz";
+const path=(arr,X,Y)=>arr.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(2)+" "+Y(p[1]).toFixed(2)).join(" ");
+function plot(id,{h=210,xmin=0,xmax=1,ymin=-1,ymax=1,xticks=[],yticks=[],xunit="",yunit="",series=[],marks=[],extra}){
+ const X=x=>58+(x-xmin)/(xmax-xmin)*600,Y=y=>18+(ymax-y)/(ymax-ymin)*(h-50);
+ let s='<path class="axis" d="M58 18 V'+(h-32)+' H658"/>';
+ for(const [v,t] of yticks){s+='<path class="grid" d="M58 '+Y(v)+' H658"/>'+label(52,Y(v)+4,t,"end")}
+ for(const [v,t] of xticks){s+='<path class="grid" d="M'+X(v)+' 18 V'+(h-32)+'"/>'+label(X(v),h-15,t)}
+ s+=label(5,12,yunit,"start")+label(695,h-4,xunit,"end");
+ for(const p of series)s+=line(path(p.data,X,Y),p.c,p.w||2.5,p.dash?'stroke-dasharray="5 4" opacity=".7"':"");
+ for(const p of marks)s+=dot(X(p.x),Y(p.y),p.c);
+ if(extra)s+=extra(X,Y);
+ $(id).innerHTML=s;
+}
+let playing=false,last=0,raf=0;
+function lc(){
+ const L=+$("lcL").value*1e-6,C=+$("lcC").value*1e-6,p=+$("lcPhase").value/1000,a=p*tau,co=Math.cos(a),si=Math.sin(a),f=1/(tau*Math.sqrt(L*C)),E=.5*C*144,Ip=12*Math.sqrt(C/L);
+ $("lcLout").textContent=(L*1e6).toFixed(0)+" μH";$("lcCout").textContent=(C*1e6).toFixed(0)+" μF";$("phaseOut").textContent=(p*100).toFixed(1)+"%";$("lcV").textContent=(12*co).toFixed(2)+" V";$("lcI").textContent=(Ip*si).toFixed(2)+" A";$("lcF").textContent=fmt(f);$("lcT").textContent=(1e6/f).toFixed(1)+" μs / "+(1000*E).toFixed(2)+" mJ";
+ $("ecOut").textContent=(100*co*co).toFixed(1)+"%";$("elOut").textContent=(100*si*si).toFixed(1)+"%";$("ecBar").style.width=100*co*co+"%";$("elBar").style.width=100*si*si+"%";
+ $("lcCoil").setAttribute("stroke-width",2+5*si*si);$("lcCap").setAttribute("stroke-width",2+5*co*co);
+ $("capSign").textContent=Math.abs(co)<1e-6?"0":co>0?"+":"−";$("capSign2").textContent=Math.abs(co)<1e-6?"0":co>0?"−":"+";
+ $("lcDir").setAttribute("d",Math.abs(si)<1e-6?"":si>0?"M253 60 H210":"M210 60 H253");
+ const mx=502+65*co;$("mass").setAttribute("x",mx);$("massText").setAttribute("x",mx+28);
+ $("spring").setAttribute("d",seq(19,j=>(j?"L":"M")+(365+(mx-365)*j/18)+" "+(j===0||j===18?124:j%2?110:138)).join(" "));
+ plot("lcPlot",{ymin:-1.2,ymax:1.2,xticks:[[0,"0"],[.25,"¼"],[.5,"½"],[.75,"¾"],[1,"1"]],yticks:[[-1,"−1"],[0,"0"],[1,"1"]],xunit:"周期",series:[{data:seq(301,j=>[j/300,Math.cos(tau*j/300)]),c:colors.orange},{data:seq(301,j=>[j/300,Math.sin(tau*j/300)]),c:colors.blue}],marks:[{x:p,y:co,c:colors.orange},{x:p,y:si,c:colors.blue}],extra:(X,Y)=>line("M"+X(p)+" 18 V178","currentColor",1,'stroke-dasharray="4 4" opacity=".5"')});
+}
+function tick(now){if(!playing)return;if(!last)last=now;const n=(+$("lcPhase").value+(now-last)/7)%1000;$("lcPhase").value=n;last=now;lc();raf=requestAnimationFrame(tick)}
+function pause(){playing=false;cancelAnimationFrame(raf);$("lcPlay").textContent="播放";$("lcPlay").setAttribute("aria-pressed","false");last=0}
+$("lcPlay").onclick=()=>{if(playing){pause();return}playing=true;$("lcPlay").textContent="暂停";$("lcPlay").setAttribute("aria-pressed","true");raf=requestAnimationFrame(tick)};$("lcReset").onclick=()=>{pause();$("lcPhase").value=0;lc()};$("lcPhase").oninput=()=>{pause();lc()};$("lcL").oninput=$("lcC").oninput=lc;lc();
+function rlcState(z,x){if(Math.abs(z-1)<1e-9){const e=Math.exp(-x);return[e*(1+x),x*e]}if(z<1){const b=Math.sqrt(1-z*z),e=Math.exp(-z*x);return[e*(Math.cos(b*x)+z/b*Math.sin(b*x)),e*Math.sin(b*x)/b]}const b=Math.sqrt(z*z-1),a=Math.exp((-z+b)*x),c=Math.exp((-z-b)*x);return[((1+z/b)*a+(1-z/b)*c)/2,(a-c)/(2*b)]}
+function rlc(){const z=+$("z").value,mode=z===0?"无阻尼":z<1?"欠阻尼":z===1?"临界阻尼":"过阻尼";$("zOut").textContent=z.toFixed(2);$("rOut").textContent=(2*z*Math.sqrt(100e-6/10e-6)).toFixed(2)+" Ω";$("zMode").textContent=mode;
+ const data=seq(601,j=>{const t=4*j/600,[v,i]=rlcState(z,t*tau);return[t,v,i,v*v+i*i]});plot("rlcPlot",{h:245,xmax:4,ymin:-1.1,ymax:1.1,xticks:seq(5,i=>[i,String(i)]),yticks:[[-1,"−1"],[-.5,"−0.5"],[0,"0"],[.5,"0.5"],[1,"1"]],xunit:"t/T₀",series:[{data:data.map(p=>[p[0],p[1]]),c:colors.orange},{data:data.map(p=>[p[0],p[2]]),c:colors.blue},{data:data.map(p=>[p[0],p[3]]),c:colors.green}]});$("zText").textContent=z===0?"总能量恒定，电压与电流持续振荡。":z<1?"能量持续耗散，电压与电流振荡并逐渐衰减。":z===1?"在此自由响应模型下，临界阻尼实现最快的非振荡衰减。":"能量继续耗散，电压不振荡，但衰减比临界阻尼慢。"}
+$("z").oninput=rlc;document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{$("z").value=b.dataset.z;rlc()});rlc();
+const ilog=x=>Math.log10(tau*10**x*.001),clog=x=>Math.log10(1/(tau*10**x*.0001)),fr=1/(tau*Math.sqrt(.001*.0001));
+function impedance(){const x=+$("freq").value,f=10**x;$("freqOut").textContent=fmt(f);$("xl").textContent=(tau*f*.001).toFixed(3)+" Ω";$("xc").textContent=(1/(tau*f*.0001)).toFixed(3)+" Ω";
+ plot("impPlot",{h:260,xmin:1,xmax:5,ymin:-2,ymax:3,xticks:[[1,"10"],[2,"100"],[3,"1k"],[4,"10k"],[5,"100k"]],yticks:seq(6,j=>[j-2,String(10**(j-2))]),xunit:"Hz",yunit:"Ω",series:[{data:[[1,ilog(1)],[5,ilog(5)]],c:colors.blue},{data:[[1,clog(1)],[5,clog(5)]],c:colors.orange}],marks:[{x,y:ilog(x),c:colors.blue},{x,y:clog(x),c:colors.orange}],extra:(X,Y)=>line("M"+X(x)+" 18 V228","currentColor",1,'stroke-dasharray="4 4"')});}
+$("freq").oninput=impedance;$("goRes").onclick=()=>{$("freq").value=Math.log10(fr);impedance()};impedance();
+let ft="low";
+function transfer(type,r,q){const den=Math.hypot(1-r*r,r/q),base=-Math.atan2(r/q,1-r*r),amp=(type==="low"?1:type==="band"?r/q:r*r)/den,phi=base+(type==="low"?0:type==="band"?Math.PI/2:Math.PI);return{amp,phi,db:20*Math.log10(amp)}}
+const fc={low:colors.blue,band:colors.green,high:colors.orange};
+function filters(){const q=+$("q").value,x=+$("filterFreq").value,r=10**x,res=transfer(ft,r,q);$("qOut").textContent=q.toFixed(2);$("filterFreqOut").textContent=r.toFixed(3);$("gainOut").textContent=res.amp.toFixed(4)+" ×";$("dbOut").textContent=res.db.toFixed(2)+" dB";$("angleOut").textContent=(res.phi*180/Math.PI).toFixed(1)+"°";const taps={low:[425,439],band:[115,195],high:[245,325]},t=taps[ft];$("filterTap").setAttribute("d","M"+t[0]+" 60 V100 H"+(t[0]-10)+" M"+t[1]+" 60 V100 H"+(t[1]+10));$("tapLabel").setAttribute("x",(t[0]+t[1])/2);$("filterText").textContent={low:"电容输出：低频趋近 1，高频趋近 0；Q 较大时可能出现谐振峰。",band:"电阻输出：低频和高频趋近 0，f=f₀ 时幅值为 1。",high:"电感输出：低频趋近 0，高频趋近 1；Q 较大时可能出现谐振峰。"}[ft];
+ const series=["low","band","high"].map(k=>({data:seq(501,j=>{const a=-2+4*j/500;return[a,transfer(k,10**a,q).db]}),c:fc[k],w:k===ft?3:1.4,dash:k!==ft}));plot("filterPlot",{h:270,xmin:-2,xmax:2,ymin:-85,ymax:20,xticks:[[-2,"0.01"],[-1,"0.1"],[0,"1"],[1,"10"],[2,"100"]],yticks:[[-80,"−80"],[-60,"−60"],[-40,"−40"],[-20,"−20"],[0,"0"],[20,"20"]],xunit:"f/f₀",yunit:"dB",series,marks:[{x,y:res.db,c:fc[ft]}]});}
+document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{ft=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(c=>c.setAttribute("aria-pressed",String(c===b)));filters()});$("q").oninput=$("filterFreq").oninput=filters;filters();
+function fourier(){const n=+$("n").value;$("nOut").textContent=n+"（最高 "+(2*n-1)+" 次）";const X=t=>58+t*600;let h="";[1,3,5].forEach((k,j)=>{const y=35+j*65;h+=line("M58 "+y+" H658","currentColor",1,'opacity=".2"')+label(50,y+4,k===1?"基波":k+"次","end")+line(path(seq(801,i=>[i/800,4/(Math.PI*k)*Math.sin(tau*k*i/800)]),X,v=>y-23*v),[colors.blue,colors.green,colors.orange][j],2)});$("harmPlot").innerHTML=h;
+ const points=seq(1201,j=>{const t=j/1200;let v=0;for(let k=1;k<2*n;k+=2)v+=Math.sin(tau*k*t)/k;return[t,4*v/Math.PI]});
+ plot("fourierPlot",{h:225,ymin:-1.4,ymax:1.4,xticks:[[0,"0"],[.25,"¼"],[.5,"½"],[.75,"¾"],[1,"1"]],yticks:[[-1,"−1"],[0,"0"],[1,"1"]],xunit:"周期",series:[{data:[[0,1],[.5,1],[.5,-1],[1,-1]],c:"currentColor",dash:true},{data:points,c:colors.blue}]});
+ let s='<path class="axis" d="M58 18 V168 H658"/>'+label(5,12,"幅值","start");for(let k=0;k<=15;k++){const x=58+k*40,v=k>0&&k%2&&k<2*n?4/(Math.PI*k):0;s+=line("M"+x+" 168 V"+(168-v*100),colors.blue,4)+dot(x,168-v*100,colors.blue)+label(x,187,String(k))}s+=label(695,198,"谐波次数","end");$("spectrumPlot").innerHTML=s;}
+$("n").oninput=fourier;document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{$("n").value=b.dataset.n;fourier()});fourier();
+function buck(){const d=+$("duty").value/100,fs=+$("sw").value*1000,dc=48*d,q=1/Math.sqrt(2),hs=seq(80,j=>{const n=j+1,tr=transfer("low",n*fs/2000,q);return{n,a:96*Math.sin(Math.PI*n*d)/(Math.PI*n),h:tr.amp,phi:tr.phi}}),wave=t=>hs.reduce((sum,p)=>sum+p.a*p.h*Math.cos(tau*p.n*t-Math.PI*p.n*d+p.phi),0);
+ const samples=seq(1601,j=>[2*j/1600,wave(2*j/1600)]),lo=Math.min(...samples.map(p=>p[1])),hi=Math.max(...samples.map(p=>p[1])),range=Math.max(Math.abs(lo),Math.abs(hi))*1.1;
+ $("dutyOut").textContent=(100*d).toFixed(0)+"%";$("swOut").textContent=(fs/1000).toFixed(0)+" kHz";$("dcOut").textContent=dc.toFixed(2)+" V";$("attenOut").textContent=(20*Math.log10(hs[0].h)).toFixed(2)+" dB";$("rippleOut").textContent=((hi-lo)*1000).toFixed(2)+" mV";
+ const pwm=[[0,0],[0,48],[d,48],[d,0],[1,0],[1,48],[1+d,48],[1+d,0],[2,0]];plot("pwmPlot",{h:200,xmax:2,ymin:-3,ymax:51,xticks:[[0,"0"],[1,"1"],[2,"2"]],yticks:[[0,"0"],[24,"24"],[48,"48"]],yunit:"V",xunit:"开关周期",series:[{data:pwm,c:colors.blue},{data:samples.map(p=>[p[0],dc+p[1]]),c:colors.green}]});
+ let s='<path class="axis" d="M58 18 V175 H658"/>'+label(6,12,"V","start");for(let k=0;k<=7;k++){const before=k===0?dc:Math.abs(hs[k-1].a),after=k===0?dc:before*hs[k-1].h,x=88+k*75;for(const [a,offset,c] of [[before,-13,colors.blue],[after,1,colors.green]])s+='<rect x="'+(x+offset)+'" y="'+(175-a*3)+'" width="12" height="'+a*3+'" fill="'+c+'"/>';s+=label(x,192,k===0?"DC":String(k*fs/1000))}s+=label(695,207,"kHz","end")+label(52,179,"0","end")+label(52,35,"48","end");$("buckSpectrum").innerHTML=s;
+ plot("ripplePlot",{h:200,xmax:2,ymin:-range*1000,ymax:range*1000,xticks:[[0,"0"],[1,"1"],[2,"2"]],yticks:[[-range*1000,(-range*1000).toFixed(1)],[0,"0"],[range*1000,(range*1000).toFixed(1)]],xunit:"开关周期",yunit:"mV",series:[{data:samples.map(p=>[p[0],p[1]*1000]),c:colors.green}]});}
+$("duty").oninput=$("sw").oninput=buck;buck();
+</script></body></html>
