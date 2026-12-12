@@ -53,7 +53,7 @@ body{max-width:900px}h1{margin-bottom:.4em}.lead{font-size:1.12em}.tag{color:var
 <p>对正弦稳态信号，电感感抗随频率增大，电容容抗随频率减小；它们的复阻抗相位相反（jωL 和 1/jωC）。电抗的大小不是发热电阻。</p>
 <div class="formula">X<sub>L</sub> = 2πfL　　X<sub>C</sub> = 1/(2πfC)</div>
 <div class="demo"><h3>实验 3 · 扫描频率，观察感抗与容抗</h3><p>固定 L=1mH、C=100μF。频率横轴和阻抗纵轴均为对数刻度；曲线交点满足 XL=XC。</p>
-<label>频率：<output id="freqOut"></output><input id="freq" type="range" min="1" max="5" step=".02" value="3"></label>
+<label>频率：<output id="freqOut"></output><input id="freq" type="range" min="1" max="5" step="any" value="3"></label>
 <div class="buttons"><button id="goRes">跳到谐振频率</button></div>
 <svg id="impPlot" viewBox="0 0 700 260" role="img" aria-label="电感和电容的对数阻抗曲线"></svg>
 <div class="legend"><span class="blue">━━ 感抗 XL</span><span class="orange">━━ 容抗 XC</span></div>
@@ -67,7 +67,7 @@ body{max-width:900px}h1{margin-bottom:.4em}.lead{font-size:1.12em}.tag{color:var
 <label>品质因数 Q：<output id="qOut"></output><input id="q" type="range" min=".2" max="5" step=".01" value=".71"></label>
 <label>测试频率 f/f₀：<output id="filterFreqOut"></output><input id="filterFreq" type="range" min="-2" max="2" step=".01" value="0"></label>
 <svg id="filterPlot" viewBox="0 0 700 270" role="img" aria-label="滤波器幅频响应与当前频率"></svg>
-<div class="metrics"><div class="metric"><small>当前幅值增益</small><strong id="gainOut"></strong></div><div class="metric"><small>分贝</small><strong id="dbOut"></strong></div><div class="metric"><small>相位（相对于输入）</small><strong id="angleOut"></strong></div></div>
+<div class="legend"><span class="blue">━━ 低通 C</span><span class="green">━━ 带通 R</span><span class="orange">━━ 高通 L</span></div><div class="metrics"><div class="metric"><small>当前幅值增益</small><strong id="gainOut"></strong></div><div class="metric"><small>分贝</small><strong id="dbOut"></strong></div><div class="metric"><small>相位（相对于输入）</small><strong id="angleOut"></strong></div></div>
 <p id="filterText" class="note"></p>
 <div class="formula">r=f/f₀，Q=√(L/C)/R<br>|H<sub>C</sub>|=1/√[(1−r²)²+(r/Q)²]<br>|H<sub>R</sub>|=(r/Q)·|H<sub>C</sub>|　　|H<sub>L</sub>|=r²·|H<sub>C</sub>|</div>
 <small>串联 RLC、理想正弦稳态、电压取样不额外加载电路。对数幅频图用 20log₁₀|H|，0dB 表示幅值相等。</small></div>
@@ -104,7 +104,7 @@ body{max-width:900px}h1{margin-bottom:.4em}.lead{font-size:1.12em}.tag{color:var
 <small>采用前 80 次谐波的稳态叠加，保留滤波器相位；纹波图单独放大。假设理想双向互补开关、线性 LC 与电阻负载，忽略 ESR、死区和闭环变化；不适用于普通单管 Buck 的断续导通模型。</small></div>
 <h3>8. 为什么 LLC 可以通过改变频率调节输出？</h3>
 <p>串联谐振回路在谐振频率附近具有较小的阻抗，固定输入电压时电流幅值较大。LLC 则在谐振电感 Lr、谐振电容 Cr 之外引入变压器的励磁电感 Lm（以及等效负载）。它的增益取决于频率、负载、Lm/Lr 等条件，不能直接当成简单的带通滤波器。</p>
-<svg viewBox="0 0 700 205" role="img" aria-label="LLC谐振网络的简化交流等效结构"><g class="wire"><rect x="15" y="42" width="110" height="130" rx="8"/><path d="M125 65 H160 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0 H265 M265 48 V82 M279 48 V82 M279 65 H355 V83 q-24 10 0 20 q-24 10 0 20 q-24 10 0 20 V172 H125 M355 65 H445 V83 q-24 10 0 20 q-24 10 0 20 q-24 10 0 20 V172 H355 M468 75 V151 M478 75 V151 M505 83 q24 10 0 20 q24 10 0 20 q24 10 0 20 M505 83 V65 H675 V172 H505 V143"/></g><circle cx="355" cy="65" r="4" fill="currentColor"/><g font-size="15"><text x="70" y="90" text-anchor="middle">高频桥</text><text x="70" y="111" text-anchor="middle">方波激励</text><text x="190" y="30" text-anchor="middle">Lr</text><text x="272" y="30" text-anchor="middle">Cr</text><text x="365" y="120">Lm</text><text x="475" y="30" text-anchor="middle">隔离变压器</text><text x="590" y="107" text-anchor="middle">副边整流</text><text x="590" y="130" text-anchor="middle">与负载</text></g><rect x="540" y="76" width="100" height="75" rx="6" fill="#16866c" fill-opacity=".08" stroke="#16866c"/></svg>
+<svg viewBox="0 0 700 205" role="img" aria-label="LLC谐振网络的简化交流等效结构"><g class="wire"><rect x="15" y="42" width="110" height="130" rx="8"/><path d="M125 65 H160 q10 -24 20 0 q10 -24 20 0 q10 -24 20 0 H265 M265 48 V82 M279 48 V82 M279 65 H355 V83 q-24 10 0 20 q-24 10 0 20 q-24 10 0 20 V172 H125 M355 65 H445 V83 q-24 10 0 20 q-24 10 0 20 q-24 10 0 20 V172 H355 M468 75 V151 M478 75 V151 M505 83 q24 10 0 20 q24 10 0 20 q24 10 0 20 M505 83 V65 H590 V76 M590 151 V172 H505 V143"/></g><circle cx="355" cy="65" r="4" fill="currentColor"/><g font-size="15"><text x="70" y="90" text-anchor="middle">高频桥</text><text x="70" y="111" text-anchor="middle">方波激励</text><text x="190" y="30" text-anchor="middle">Lr</text><text x="272" y="30" text-anchor="middle">Cr</text><text x="365" y="120">Lm</text><text x="475" y="30" text-anchor="middle">隔离变压器</text><text x="590" y="107" text-anchor="middle">副边整流</text><text x="590" y="130" text-anchor="middle">与负载</text></g><rect x="540" y="76" width="100" height="75" rx="6" fill="#16866c" fill-opacity=".08" stroke="#16866c"/></svg>
 <p>常见 LLC 控制方式是改变开关频率（PFM），利用谐振网络的增益曲线调节输出。Lr 和 Cr 定义一个串联谐振频率 1/(2π√(LrCr))；完整 LLC 还有其他特征频率及工作区间。软开关条件同样与负载、频率和器件参数有关。</p>
 <div class="tablewrap"><table><thead><tr><th>电路</th><th>主要利用的频率特性</th><th>软件控制量（典型）</th></tr></thead><tbody><tr><td>Buck</td><td>低通滤波保留平均值</td><td>PWM 占空比</td></tr><tr><td>LLC</td><td>谐振网络增益与软开关</td><td>开关频率</td></tr><tr><td>采样 / EMI 滤波</td><td>抑制不需要的频率成分</td><td>数字滤波参数（如有）</td></tr></tbody></table></div>
 <h3>9. 软件工程师的频域视角</h3>
