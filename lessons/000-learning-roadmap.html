@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 0 课 · 学习路线与阅读指南</title><link rel="stylesheet" href="../assets/style.css">
+<style>
+.tag{color:var(--accent);font-weight:700}.lead{font-size:1.12em}.note{border-left:3px solid var(--accent);padding:8px 14px;background:#8881}.steps{display:grid;gap:8px}.step{border:1px solid #8885;border-radius:9px;padding:12px}.arrow{text-align:center;opacity:.6;line-height:1}.book{margin:20px 0;border-bottom:1px solid #8884;padding-bottom:16px}.book h3{margin:0}.demo{border:1px solid #8885;border-radius:12px;padding:16px}.check label{display:block;margin:8px 0}.check input{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle;margin-right:8px}progress{width:100%;accent-color:var(--accent)}.tablewrap{overflow:auto}svg text{fill:currentColor;font-family:system-ui,sans-serif}nav a{margin-right:14px}
+</style></head><body>
+<nav><a href="../index.html">← 课程首页</a><a href="001-load-response.html">第一课 · Buck 与动态响应 →</a></nav>
+<p class="tag">LESSON 00 · 学习路线与阅读指南</p>
+<h1>软件工程师如何系统学习电力电子？</h1>
+<p class="lead">从电路原理出发，理解电能变换、反馈控制与真实电源系统；让过去的通信、C++、嵌入式经验成为跨层解决问题的优势。</p>
+<p>不必照搬大学电气工程专业的全部培养路线。以真实工程问题为起点，逐步建立知识链。比如并联电源为什么会均流失衡？母线电压为什么会振荡？MCU 又如何通过采样和 PWM 改变这些物理过程？</p>
+<div class="steps">
+<div class="step"><b>电路原理</b><br>电压、电流、电容、电感、能量储存</div><div class="arrow">↓</div>
+<div class="step"><b>电力电子技术</b><br>MOSFET、IGBT、Buck、Boost、PFC、LLC</div><div class="arrow">↓</div>
+<div class="step"><b>自动控制原理</b><br>正负反馈、PID、闭环、稳定性、振荡</div><div class="arrow">↓</div>
+<div class="step"><b>数字电源控制</b><br>ADC 采样、PWM、离散控制算法</div><div class="arrow">↓</div>
+<div class="step"><b>电源系统设计</b><br>母线稳定性、多模块均流、功率分配、保护机制</div>
+</div>
+<h2>一、五本值得长期阅读的书</h2>
+<p>按知识依赖排列，不需要全部买回来。推荐主题不对应特定版次的精确章节编号，请以手中教材目录为准。</p>
+<div class="book"><h3>1.《电路》（第 6 版）</h3><small>邱关源、罗先觉 · 难度 ★★☆☆☆</small><p>重点阅读实际电源的等效模型、戴维南定理、电容电感与储能、一阶和二阶电路。补足电气直觉；并联电源问题就与这些内容有关。</p></div>
+<div class="book"><h3>2.《电力电子技术》（第 5 版）</h3><small>王兆安、刘进军 · 难度 ★★★☆☆</small><p><b>最建议现在开始读的一本。</b>重点关注功率半导体器件、整流、逆变、Buck、Boost 和 PWM 控制。直接从直流斩波电路开始，理解产品如何实现电能变换。</p></div>
+<div class="book"><h3>3.《自动控制原理》（第 7 版）</h3><small>胡寿松 · 难度 ★★★★☆</small><p>理解系统为什么会失控、振荡或者趋于稳定。重点关注开环与闭环、传递函数、阶跃响应、超调量与稳态误差、波特图与稳定性、离散控制系统。初期不必追求看懂所有数学推导。</p></div>
+<div class="book"><h3>4.《开关电源控制环路设计》</h3><small>Christophe Basso · 难度 ★★★★☆</small><p>英文原书 Designing Control Loops for Linear and Switching Power Supplies: A Tutorial Guide。把电路与控制理论真正结合起来：变换器模型、反馈环路、补偿与稳定性。</p></div>
+<div class="book"><h3>5. Fundamentals of Power Electronics（电力电子学基础）</h3><small>Robert W. Erickson、Dragan Maksimović · 难度 ★★★★★</small><p>适合作为未来几年的参考书。涉及变换器建模、小信号分析、数字控制、电流控制、软开关及输入滤波器设计。深入电源控制算法时再系统阅读。</p></div>
+<h2>二、比起只读书，还可以做仿真</h2>
+<p><a href="https://www.falstad.com/circuit/" target="_blank" rel="noopener noreferrer">Falstad Circuit Simulator · 在线电路仿真</a> 可以观察电流方向、电容充放电、电感储能、电路振荡。不需要购买硬件。尝试搭建 RLC 电路，改变 R、L、C，观察阻尼变化。</p>
+<div class="demo"><h3>交互实验 · 系统振荡与阻尼</h3><p>标准二阶系统的单位阶跃响应，归一化固有角频率 ωₙ=1。拖动滑块改变阻尼比 ζ，观察系统如何接近目标电压。</p>
+<label for="z">阻尼比 ζ：<output id="zout" for="z">0.15</output></label><input id="z" type="range" min="0" max="1.5" step=".05" value=".15">
+<svg viewBox="0 0 360 220" role="img" aria-label="随阻尼比变化的二阶系统阶跃响应"><g stroke="currentColor" opacity=".16"><path d="M40 25H345 M40 65H345 M40 105H345 M40 145H345 M40 185H345"/></g><path d="M40 25V185H345" stroke="currentColor" opacity=".55" fill="none"/><g font-size="11" text-anchor="end"><text x="34" y="29">2.0</text><text x="34" y="69">1.5</text><text x="34" y="109">1.0</text><text x="34" y="149">0.5</text><text x="34" y="189">0</text></g><path d="M40 105H345" stroke="#16866c" stroke-dasharray="5 4"/><text x="340" y="98" text-anchor="end" font-size="11">目标电压</text><path id="curve" stroke="#3478d4" stroke-width="2.4" fill="none" stroke-linejoin="round"/><g font-size="11"><text x="40" y="15">归一化电压</text><text x="40" y="200">0</text><text x="192" y="200" text-anchor="middle">10</text><text x="345" y="200" text-anchor="end">20</text><text x="345" y="215" text-anchor="end">归一化时间 ωₙt</text></g></svg>
+<p id="explain" aria-live="polite"></p><small>这是标准二阶系统的教学模型，不是实际母线的仿真。阻尼比与具体电路参数的关系取决于拓扑。</small></div>
+<p>读数学公式时，配合仿真修改参数、预测波形、验证预测。第三课还提供 LC 能量交换和 RLC 阻尼的进一步交互实验。</p>
+<h2>三、碎片时间阅读工程技术资料</h2>
+<p>推荐德州仪器（TI）的 <a href="https://www.ti.com.cn/zh-cn/about-ti/events/power-supply-design-seminar.html" target="_blank" rel="noopener noreferrer">电源设计研讨会</a> 和 <a href="https://www.ti.com.cn/zh-cn/design-development/educational-resources/video/series/power-tips" target="_blank" rel="noopener noreferrer">电源设计小贴士</a>。厂商的 Application Note 往往能把理论和真实设计连接起来。</p>
+<div class="tablewrap"><table><thead><tr><th>中文关键词</th><th>英文关键词</th></tr></thead><tbody>
+<tr><td>并联均流</td><td>Current Sharing</td></tr><tr><td>下垂控制</td><td>Droop Control</td></tr><tr><td>母线电压稳定性</td><td>DC Bus Stability</td></tr><tr><td>环路补偿</td><td>Loop Compensation</td></tr><tr><td>电压电流双闭环</td><td>Dual-loop Control</td></tr><tr><td>小信号建模</td><td>Small-signal Modeling</td></tr><tr><td>负增量阻抗</td><td>Negative Incremental Impedance</td></tr><tr><td>数字电源控制</td><td>Digital Power Control</td></tr><tr><td>LLC 谐振变换器</td><td>LLC Resonant Converter</td></tr></tbody></table></div>
+<h2>四、未来三个月的阅读路线</h2>
+<p>这是一份建议节奏，而非必须完成的任务。勾选后，进度保存在当前浏览器中（不跨设备同步）。</p>
+<div class="demo check" id="plan"><label for="progress">学习进度：<output id="count">0/12</output></label><progress id="progress" max="12" value="0"></progress>
+<h3>第一个月 · 建立电气直觉</h3><label><input type="checkbox" data-key="0">电压、电流、功率、能量</label><label><input type="checkbox" data-key="1">电容充放电与电感储能</label><label><input type="checkbox" data-key="2">电源等效模型与并联电源</label><label><input type="checkbox" data-key="3">MOSFET 与 PWM</label>
+<h3>第二个月 · 理解电能变换</h3><label><input type="checkbox" data-key="4">Buck 降压电路</label><label><input type="checkbox" data-key="5">Boost 升压电路</label><label><input type="checkbox" data-key="6">PFC 功率因数校正</label><label><input type="checkbox" data-key="7">LLC 谐振变换器</label>
+<h3>第三个月 · 理解控制系统</h3><label><input type="checkbox" data-key="8">正负反馈与闭环控制</label><label><input type="checkbox" data-key="9">PI、PID 控制算法</label><label><input type="checkbox" data-key="10">超调、振荡与稳定性</label><label><input type="checkbox" data-key="11">均流控制与母线电压控制</label></div>
+<h2>五、建立新的系统认知</h2>
+<p>以前看通信软件，脑子里出现的是报文、内存、线程、队列、状态机。以后看电源嵌入式软件，脑子里还应该出现另一幅图：</p>
+<svg viewBox="0 0 340 224" role="img" aria-label="数字电源闭环架构：物理系统经过采样送入 MCU，控制算法再经 PWM 驱动物理系统"><defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#16866c"/></marker></defs>
+<rect x="10" y="8" width="320" height="54" rx="7" fill="#c77718" fill-opacity=".1" stroke="#c77718"/><text x="170" y="29" font-size="13" font-weight="bold" text-anchor="middle">物理世界：电能变换</text><text x="170" y="47" font-size="11" text-anchor="middle">电压、电流、电感、电容、功率器件</text>
+<rect x="10" y="89" width="135" height="44" rx="7" fill="#3478d4" fill-opacity=".08" stroke="#3478d4"/><text x="77.5" y="106" font-size="12" text-anchor="middle">ADC / FPGA</text><text x="77.5" y="122" font-size="10" text-anchor="middle">采集物理量</text>
+<rect x="195" y="89" width="135" height="44" rx="7" fill="#16866c" fill-opacity=".08" stroke="#16866c"/><text x="262.5" y="106" font-size="12" text-anchor="middle">PWM / 驱动电路</text><text x="262.5" y="122" font-size="10" text-anchor="middle">改变物理状态</text>
+<rect x="10" y="160" width="320" height="55" rx="7" fill="none" stroke="currentColor" stroke-opacity=".5"/><text x="170" y="181" font-size="13" font-weight="bold" text-anchor="middle">MCU：软件与控制算法</text><text x="170" y="199" font-size="11" text-anchor="middle">计算误差、控制输出、保护、通信</text>
+<g fill="none" stroke="#16866c" stroke-width="2" marker-end="url(#arr)"><path d="M77.5 62V88"/><path d="M77.5 133V159"/><path d="M262.5 160V134"/><path d="M262.5 89V63"/></g></svg>
+<p>软件不再只是处理数据，而是不断感知物理世界、计算、输出，改变物理世界的运行状态。这是一张通用架构示意图，不限定具体产品的 MCU、FPGA 职责。</p>
+<p class="note"><b>学习原则：</b>向上理解业务，向下具备定位能力，在中间建立系统设计能力。底层通信与调试可以问题驱动地学习，电路、电力电子和控制理论则值得相对系统地学习。</p>
+<p><b>如果今晚只选一本书：</b>先翻王兆安的《电力电子技术》，直接从 Buck 电路开始，遇到不懂的电路知识再回头补。每天有兴致时读 15–20 分钟，周末有空做仿真，不必让学习变成另一份工作。</p>
+<nav><a href="../index.html">← 返回课程首页</a><a href="001-load-response.html">开始第一课 →</a><a href="003-lc-frequency.html">第三课 · LC 谐振与频率</a></nav>
+<script>
+"use strict";
+const z=document.getElementById("z"), zout=document.getElementById("zout"), curve=document.getElementById("curve"), explain=document.getElementById("explain");
+function response(t,a){if(a<1){const w=Math.sqrt(1-a*a);return 1-Math.exp(-a*t)*(Math.cos(w*t)+a/w*Math.sin(w*t));}if(a===1)return 1-Math.exp(-t)*(1+t);const w=Math.sqrt(a*a-1);return 1-Math.exp(-a*t)*(Math.cosh(w*t)+a/w*Math.sinh(w*t));}
+function draw(){const a=Number(z.value);zout.textContent=a.toFixed(2);let d="";for(let i=0;i<=305;i++){const y=response(i/305*20,a);d+=(i?"L":"M")+(40+i)+" "+(185-80*y).toFixed(2)+" ";}curve.setAttribute("d",d);explain.textContent=a===0?"无阻尼：持续振荡，无法收敛。":a<1?"欠阻尼：出现超调和衰减振荡，最终收敛。":a===1?"临界阻尼：无超调，在相同固有频率的标准二阶模型中是最快的非振荡响应。":"过阻尼：无超调，但比临界阻尼响应慢。";}
+z.addEventListener("input",draw);draw();
+const checks=Array.from(document.querySelectorAll("#plan input")),key="power-electronics-lesson-000-progress-v1",progress=document.getElementById("progress"),count=document.getElementById("count");
+try{const saved=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(saved))checks.forEach(c=>c.checked=saved.includes(c.dataset.key));}catch(e){}
+function update(save){const done=checks.filter(c=>c.checked).map(c=>c.dataset.key);progress.value=done.length;count.textContent=done.length+"/"+checks.length;if(save)try{localStorage.setItem(key,JSON.stringify(done));}catch(e){}}
+checks.forEach(c=>c.addEventListener("change",()=>update(true)));update(false);
+</script></body></html>
