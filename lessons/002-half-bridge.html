@@ -1,109 +1,369 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>第二课 · 双开关电源：从能量流动到控制系统</title><link rel="stylesheet" href="../assets/style.css">
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235945e9'/%3E%3Cpath d='M4 16h6l4-9 5 18 4-9h5' stroke='white' fill='none' stroke-width='2.4'/%3E%3C/svg%3E"><title>双开关电源 · 从能量流动到控制系统 | 电力电子实验室</title>
+<meta name="description" content="电力电子基础第二课。通过五个交互实验，理解半桥电路中的电流路径、过零、互补 PWM、负载响应和双闭环控制。">
+<link rel="stylesheet" href="../assets/lab.css">
+<script src="../assets/theme.js"></script>
 <style>
-body{max-width:900px}h1{margin-bottom:.4em}.lead{font-size:1.12em}.tag{color:var(--accent);font-weight:700}.steps,.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.steps a,.metric{border:1px solid #8885;border-radius:10px;padding:12px;text-decoration:none}.metric small{display:block}.metric strong{font-size:1.25em}.buttons{display:flex;gap:8px;flex-wrap:wrap}button{border:1px solid #8887;border-radius:8px;padding:7px 12px;cursor:pointer}button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}.demo{border:1px solid #8885;border-radius:12px;padding:16px;margin:18px 0} .demo h3{margin-top:0}.note{border-left:3px solid var(--accent);padding:6px 12px;background:#8881}.diagram{display:block;margin:10px 0}.wire{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.flow{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.moving{stroke-dasharray:4 16;animation:travel .9s linear infinite;stroke-width:5;fill:none;stroke-linecap:round}@keyframes travel{to{stroke-dashoffset:-40}}@media(prefers-reduced-motion:reduce){.moving{animation:none}}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.9em}.green{color:#16866c}.blue{color:#3478d4}.orange{color:#c77718}.plot{display:block}.bar{height:12px;border-radius:8px;background:#8883;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);transition:width .1s}label{display:block;margin-top:12px}details{border-top:1px solid #8884;padding:10px 0}pre{overflow:auto;background:#8881;padding:14px;border-radius:8px}svg text{fill:currentColor;font-family:system-ui,sans-serif}svg .axis{stroke:currentColor;opacity:.35;fill:none}svg .grid{stroke:currentColor;opacity:.15;stroke-dasharray:4 4}svg .curve{fill:none;stroke-width:2.5;stroke-linejoin:round} .tablewrap{overflow:auto}nav a{margin-right:14px}
-</style></head><body>
-<nav><a href="../index.html">← 课程首页</a><a href="001-load-response.html">第一课 · Buck 与动态响应</a></nav>
-<p class="tag">LESSON 02 · 电力电子基础</p><h1>双开关电源：从能量流动到控制系统</h1>
-<p class="lead">第一层理解能量，第二层理解系统，第三层控制系统。</p>
-<p>从第一课的单开关 Buck 出发，用同一个半桥电路贯穿三个层次。先观察电流走哪条路，再理解负载如何改变输出，最后让软件通过反馈调节 PWM。</p>
-<div class="steps"><a href="#energy"><b>01 理解能量</b><br><small>电流反向与四种路径</small></a><a href="#system"><b>02 理解系统</b><br><small>负载、动态模型与振荡</small></a><a href="#control"><b>03 控制系统</b><br><small>采样、PI 与 PWM</small></a></div>
-<h2 id="energy">第一层 · 理解能量</h2>
-<p>把普通 Buck 的续流二极管旁边增加一个可控开关，并在上管旁保留反并联二极管，就得到能够允许双向电感电流的半桥。MOSFET 的体二极管可以承担这些反并联二极管的功能。先不接负载，只研究储能和能量流动。</p>
-<div class="formula">u<sub>L</sub> = L · di<sub>L</sub>/dt　　i<sub>C</sub> = C · du<sub>C</sub>/dt</div>
-<p>电感使电流连续，电容使电压连续。两者都能储能和释放能量。规定电感电流从左向右为正，电感电压为左端减右端。</p>
-<div class="demo"><h3>实验 1 · 四种电流路径</h3>
-<p>左侧为可吸收回馈能量的 48V 理想母线，右侧为已充电到约 12V 的电容。点击阶段，也可以播放慢速示意。</p>
-<div class="buttons" id="phaseButtons"><button data-phase="0" aria-pressed="true">① Q1 供能</button><button data-phase="1" aria-pressed="false">② D2 续流</button><button data-phase="2" aria-pressed="false">③ Q2 反向储能</button><button data-phase="3" aria-pressed="false">④ D1 回馈</button><button id="playPhase" aria-pressed="false">播放</button></div>
-<svg class="diagram" viewBox="0 0 700 320" role="img" aria-label="双开关半桥、电感、电容以及四种电流路径">
-<defs><marker id="flowArrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#16866c"/></marker></defs>
+#menu{position:relative}
+#menu summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+#menu summary .icon:last-child{width:15px}
+#menu[open] summary .icon:last-child{transform:rotate(180deg)}
+.drop{position:absolute;right:0;top:41px;width:min(265px, 84vw);max-height:calc(100dvh - 80px);overflow-y:auto;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--paper);box-shadow:0 12px 36px #17123822}
+.drop a{display:block;padding:8px 14px;border-radius:7px}
+.drop a:hover{background:var(--soft)}
+.sub{font-size:clamp(25px,2.35vw,34px);font-weight:550;line-height:1.5;letter-spacing:.025em;color:var(--text)}
+.meta{gap:22px;margin-top:25px;font-size:14px;font-weight:500;color:var(--text)}
+.meta .icon{width:17px;color:var(--accent)}
+.meter{font-size:13px;gap:12px;color:var(--muted)}
+.track{height:6px;width:100px;background:var(--border);border-radius:6px;overflow:hidden}
+.track i{background:var(--highlight);display:block;height:100%;width:0}
+#percent{color:var(--accent);width:3.3em;font-weight:600;font-family:Arial}
+section{margin-bottom:46px}
+.split{display:grid;grid-template-columns:1.75fr 1fr;gap:28px;padding:0 28px 26px}
+.canvas{position:relative;background-color:var(--tint);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-width:0;padding:22px 15px;gap:12px}
+.dotted{background-image:radial-gradient(var(--grid) .85px,transparent 1px);background-size:16px 16px;padding:52px 10px 48px}
+.canvas svg:not(.icon),.diagram{display:block;width:100%;overflow:visible;font-size:16px;fill:var(--text);font-weight:500;font-family:Arial,"Microsoft YaHei",sans-serif}
+#circuit{max-height:345px}
+#circuit text{font-weight:600;font-size:18px}
+.stamp{position:absolute;top:19px;left:21px;font-size:14px;display:flex;gap:8px;align-items:center;color:var(--text);font-weight:550}
+.stamp:before{content:'';background:var(--accent);width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 4px var(--soft)}
+#expand{position:absolute;right:15px;top:14px;padding:6px;color:var(--muted);display:flex;border-radius:6px}
+#expand:hover{background:var(--soft);color:var(--accent)}
+#stage .legend{position:absolute;bottom:18px;align-self:center}
+.legend{justify-content:center;color:var(--muted);font-size:13px;gap:24px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:22px;height:3px;border-radius:2px;background:var(--hl,var(--accent))}
+.wire,.flow,.wave{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:var(--wire);stroke-width:2.5}
+.flow,.wave{stroke:var(--accent);stroke-width:3}
+.flow{stroke-width:4.5}
+.chase{stroke:white;stroke-width:3;stroke-dasharray:2 23;animation:run 1s linear infinite}
+@keyframes run{to{stroke-dashoffset:-50}}
+.fields{display:flex;flex-direction:column;justify-content:center;gap:18px;min-width:0}
+.fields h3,.fields label{font-size:15px;font-weight:600}
+.picks,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.picks{margin-top:11px}
+.picks button{padding:11px 6px;border:1px solid var(--border);font-size:15px;font-weight:500;border-radius:10px;color:var(--text)}
+.picks button:hover{border-color:var(--highlight)}
+.picks button b{font:600 16px Arial;margin-right:7px}
+.picks button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent)}
+.metrics{gap:17px 16px;padding:19px 0 0;border-top:1px solid var(--border)}
+.metrics small{display:block;font-size:14px;color:var(--muted)}
+.metrics strong{font-size:19px;font-weight:660;line-height:1.45;display:block;margin-top:3px;letter-spacing:.01em}
+.accent,output{color:var(--accent)}
+.note{color:var(--text);padding:14px 16px;background:var(--soft);border-radius:10px;font-size:15px;display:flex;gap:10px;line-height:1.75;align-items:flex-start}
+.note .icon{margin-top:3px;color:var(--accent);width:18px}
+.foot{background:var(--tint);padding:15px 28px;color:var(--muted);font-size:14px;border-top:1px solid var(--border)}
+.read{max-width:940px;margin:40px auto}
+.read h2,#quiz h2{font-size:26px;letter-spacing:.01em;margin-bottom:10px}
+p{line-height:1.95;color:var(--text)}
+p+p{margin-top:12px}
+.formula{margin:22px 0;padding:18px;background:var(--soft);border-radius:12px;display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:12px;color:var(--accent);font:italic 22px/1.6 Georgia,serif}
+sub{font-size:.7em}
+table{border-collapse:collapse;width:100%;background:var(--paper);text-align:left;border-radius:12px;overflow:hidden;margin:22px 0;font-size:15px}
+th,td{padding:12px 20px;border-bottom:1px solid var(--border)}
+th{background:var(--soft);color:var(--accent)}
+.lab>p{margin:-7px 28px 22px}
+label{display:block}
+label .row{flex-wrap:wrap;gap:2px 12px}
+output{font:600 17px/1.8 Arial,sans-serif;font-variant-numeric:tabular-nums}
+input{width:100%;margin:10px 0;accent-color:var(--accent);cursor:pointer;display:block}
+.bar{width:100%;height:8px}
+#simulation{padding:0 28px 26px}
+#simulation .legend{margin:16px 0;flex-wrap:wrap}
+#simulation .metrics{grid-template-columns:repeat(3,1fr);text-align:center}
+#simulation label{max-width:650px;margin:auto}
+.graphs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.graphs .canvas{padding:14px}
+.grid{stroke:var(--border);fill:none;stroke-width:1.3}
+.axis{stroke:var(--wire);stroke-dasharray:5 5;fill:none}
+.graphs strong{font-size:15px}
+pre{background:#1b1c35;color:#e4e2ff;padding:24px;border-radius:14px;overflow:auto;line-height:1.95}
+code{font:15px/1.95 Consolas,monospace}
+code span{color:#9faace}
+#quiz{max-width:940px;margin:50px auto}
+#quiz details{background:var(--paper);border:1px solid var(--border);margin:10px 0;border-radius:12px;padding:16px 22px}
+#quiz summary{display:flex;gap:16px;list-style:none;font-weight:550;align-items:center}
+#quiz summary:after{content:'+';margin-left:auto;color:var(--accent);font-size:22px}
+#quiz details[open] summary:after{content:'−'}
+#quiz details p{padding-top:12px}
+footer h3{margin:4px 0}
+footer .wrap>.row{margin-top:22px}
+body.focus{overflow:hidden}
+.focus #stage{position:fixed;inset:0;z-index:10;border-radius:0;background-color:var(--paper);padding:64px 5vw}
+.focus #circuit{max-height:calc(100dvh - 135px)}
+@media(min-width:901px){#phaseInfo{min-height:81px}}
+@media(max-width:1000px){
+.wrap{width:93%}.split{gap:20px;padding:0 20px 20px;grid-template-columns:1.5fr 1fr}
+.tabs{gap:28px}.hero .wrap{min-height:270px}.labhead{padding:20px}
+}
+@media(max-width:850px){
+.split{grid-template-columns:1fr}.meter{display:none}.tabs{width:100%;justify-content:space-between}.hero .wrap{min-height:250px;padding:30px 0}.sub{font-size:22px}.board{right:-6%}.graphs{grid-template-columns:1fr}.metrics{gap:15px}#first .metrics{grid-template-columns:repeat(4,1fr)}.tools{gap:18px}.graphs .canvas{padding:15px}.fields{gap:16px}.read{padding:0 8px}.formula{font-size:19px}.lab>p{margin:0 20px 18px}.foot{padding:14px 20px}
+}
+@media(max-width:640px){
+.wrap{width:92%}header>.row{height:57px}.brand{font-size:16px;gap:7px}.mark{width:30px;height:30px;border-radius:9px}.mark svg{width:22px}
+.tools>.prev,.tools>.sep,.tools .btn>.icon:first-child{display:none}.tools{gap:12px;font-size:13px}.tools .btn{gap:3px}
+.hero .wrap{min-height:209px;align-items:flex-start;padding:25px 0}.meta{gap:13px;font-size:12px;margin-top:24px}.meta .icon{width:14px}.meta .ct{gap:5px}
+h1{font-size:clamp(29px,7.9vw,42px);margin:9px 0 4px}.sub{font-size:clamp(16px,4vw,21px);letter-spacing:0}.kicker,.kicker b{font-size:11px}.kicker b{letter-spacing:1.1px}.kicker{gap:7px}.kicker span{width:16px}
+.board{width:62%;right:-12%;top:48%}.tabs{gap:0}.tabs a{height:51px;font-size:14px;gap:5px}.tabs .icon{width:16px}
+main.wrap{padding-top:18px}.lab{border-radius:15px}.labhead{padding:16px 14px;gap:7px}.labhead h2{font-size:17px;gap:8px}.tag{font-size:12px;padding:4px 7px;gap:4px}.tag svg{display:none}
+.actions{gap:6px}.actions .btn{padding:6px 8px;gap:4px;font-size:12px}.actions .btn .icon{width:15px;height:17px}.actions .hide{display:none}
+.split{padding:0 13px 16px;gap:14px}.canvas{padding:12px 6px}.dotted{padding:44px 1px 36px}.stamp{top:12px;left:15px;font-size:12px}#expand{right:6px;top:5px}#expand .icon{width:17px}#stage .legend{bottom:9px}.legend{font-size:12px;gap:13px}
+#circuit text{font-size:23px}.fields{gap:14px}.picks button{font-size:14px;padding:8px 2px}.picks button b{font-size:14px}.picks{margin-top:6px;gap:8px}
+#first .metrics{grid-template-columns:1fr 1fr}.metrics{padding:12px 2px 0;gap:12px}.metrics strong{font-size:17px}.metrics small{font-size:13px}.note,.foot{padding:12px 14px;font-size:14px}
+.lab>p{margin:0 14px 14px;font-size:15px}.read{margin:30px auto;padding:0 3px}.read h2,#quiz h2{font-size:21px}.formula{gap:6px;padding:14px;font-size:18px}th,td{padding:9px 6px;font-size:13px}#simulation{padding:0 12px 16px}#simulation .metrics{grid-template-columns:1fr 1fr}#simulation .metrics div:last-child{grid-column:span 2}.graphs .canvas{padding:9px}#quiz details{padding:12px 14px}#quiz summary{font-size:15px;gap:6px}
+}
+@media(max-width:420px){.tabs .icon{display:none}.labhead h2{font-size:16px}.actions .btn{padding:6px}.hero .wrap{min-height:184px}.board{right:-14%}.tag{padding:4px 6px}.meta{margin-top:21px}}
+@media(max-width:640px){
+.canvas svg:not(.icon,.diagram){font-size:19px}
+.canvas .diagram{font-size:17px}
+.focus #stage{padding:48px 0}
+.board{right:-10%}
+}
+@media(max-width:365px){.actions .btn span{display:none}.board{right:-12%}.sub{font-size:15px}.labhead{padding:14px 10px}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.chase{animation:none}}
+ .canvas svg.portrait:not(.icon){display:none}@media(max-width:640px){.canvas svg.portrait:not(.icon){display:block;max-width:375px;margin:auto}.canvas svg.diagram:not(.icon){position:absolute;width:0;height:0;overflow:hidden}}</style></head>
+<body id="top">
+<header><div class="wrap row"><a class="brand" href="../index.html"><span class="mark"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></span>电力电子实验室</a>
+<div class="tools"><a class="prev ct" href="001-load-response.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg> 上一课</a>
+<details id="menu"><summary class="btn"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/></svg> 课程目录 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div class="drop">
+<a href="../index.html">课程首页</a>
+<a href="001-load-response.html">第一课 · Buck 与动态响应</a>
+<a href="#top" class="accent">第二课 · 双开关电源</a>
+<a href="#energy">四种电流路径</a><a href="#cross">电流穿过零点</a><a href="#pwm">互补 PWM 与死区</a><a href="#system">电流差与输出电压</a><a href="#control">双闭环控制</a><a href="#quiz">课后自测</a>
+<a href="003-lc-frequency.html">第三课 · LC 谐振与频率世界</a>
+</div></details><span class="sep"></span><button id="theme" aria-label="切换深色模式" title="切换显示模式"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3A9.2 9.2 0 1 0 21 14Z"/></svg></button></div></div></header>
+<div class="hero"><div class="wrap"><div class="intro"><div class="kicker"><b>LESSON 02</b><span></span>电力电子基础</div>
+<h1>双开关电源</h1><div class="sub">从能量流动到控制系统</div>
+<div class="meta"><span class="ct"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/></svg> 5 个交互实验</span><span class="ct"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3M9 3h6v4H9zM8.5 14l2.5 2.5 5-5"/></svg> 4 道自测题</span></div></div>
+<img class="board" src="../assets/half-bridge-board.jpg" width="750" height="458" alt="带有 Q1、Q2 两个 MOSFET、环形电感和电容的电路板"></div></div>
+<nav aria-label="本课章节"><div class="wrap row"><div class="tabs"><a class="active" href="#energy"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2L3 14h8l-1 8 11-13h-8Z"/></svg> 能量流动</a><a href="#system"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg> 系统响应</a><a href="#control"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h10m4 0h4M3 18h5m4 0h9M6 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg> 反馈控制</a><a href="#quiz"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3M9 3h6v4H9zM8.5 14l2.5 2.5 5-5"/></svg> 课后自测</a></div>
+<div class="meter">阅读进度<div class="track"><i id="progress"></i></div><span id="percent">0%</span></div></div></nav>
+<main class="wrap"><section id="energy" aria-label="能量流动">
+<article class="lab" id="first"><div class="labhead"><h2><span class="tag"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/></svg> 实验 01</span>四种电流路径</h2>
+<div class="actions"><button class="btn" id="reset" aria-label="重置电流路径"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg><span class="hide">重置</span></button><button class="btn primary" id="play" aria-pressed="false" aria-label="自动播放"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" fill="currentColor"/></svg><span>自动播放</span></button></div></div>
+<div class="split"><div class="canvas dotted" id="stage">
+<span class="stamp" id="mode">正向 Buck</span><button id="expand" aria-label="放大电路图" title="放大电路图"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M3 15v6h6"/></svg></button>
+<svg id="circuit" viewBox="0 0 640 322" role="img" aria-label="两个开关及并联二极管组成半桥，开关节点经过电感接到电容">
 <g class="wire">
-<path d="M60 35 H280 M60 275 H600 M60 35 V132 M60 168 V275 M180 35 V72 M180 112 V188 M180 230 V275 M280 35 V76 M280 102 V150 M280 150 V198 M280 224 V275 M180 150 H350 M350 150 q10 -32 20 0 q10 -32 20 0 q10 -32 20 0 q10 -32 20 0 H600 V208 M600 222 V275 M582 208 H618 M582 222 H618"/>
-<circle cx="60" cy="150" r="18"/><path d="M54 143 H66 M60 137 V149 M54 158 H66"/>
-<path d="M265 76 H295 M265 102 L295 102 L280 76 Z M265 198 H295 M265 224 L295 224 L280 198 Z"/>
-<path id="q1" d="M180 72 V112"/><path id="q2" d="M180 188 L160 224"/>
+<path d="M86 137V36H305V92M305 118V200M305 226V282H86V181M190 36V76M190 123V195M190 242V282H546V230M190 159H377a12 12 0 0 1 24 0a12 12 0 0 1 24 0a12 12 0 0 1 24 0a12 12 0 0 1 24 0H546V216"/>
+<path d="M290 92H320M290 118H320L305 92ZM290 200H320M290 226H320L305 200Z" fill="var(--tint)"/>
+<path id="q1"/><path id="q2"/>
+<g id="terminals" fill="var(--tint)"><circle cx="190" cy="76" r="4"/><circle cx="190" cy="123" r="4"/><circle cx="190" cy="195" r="4"/><circle cx="190" cy="242" r="4"/></g>
+<circle cx="86" cy="159" r="22"/><path d="M80 151H92M86 145V157M80 169H92M524 216H568M524 230H568M86 282V294M71 294H101M77 300H95M83 306H89"/>
 </g>
-<g fill="currentColor"><circle cx="180" cy="35" r="4"/><circle cx="180" cy="150" r="4"/><circle cx="280" cy="150" r="4"/><circle cx="180" cy="275" r="4"/><circle cx="280" cy="275" r="4"/></g>
-<g font-size="16"><text x="32" y="23">48V</text><text x="117" y="97">Q1</text><text x="117" y="215">Q2</text><text x="302" y="94">D1</text><text x="302" y="216">D2</text><text x="310" y="141">SW</text><text x="390" y="110" text-anchor="middle">L</text><text x="600" y="138" text-anchor="middle">≈12V</text><text x="638" y="218">C</text><text x="32" y="300">GND</text><text x="615" y="201">+</text></g>
-<path id="phaseFlow" class="flow" stroke="#16866c" opacity=".8"/><path id="phaseDots" class="moving" stroke="#fff"/><path id="phaseArrow" class="flow" stroke="#16866c" marker-end="url(#flowArrow)"/>
-<text id="phaseDirection" x="465" y="180" font-size="14" text-anchor="middle">电流向右</text></svg>
-<div class="metrics"><div class="metric"><small>电感电流</small><strong id="phaseI"></strong></div><div class="metric"><small>电感电压（近似）</small><strong id="phaseV"></strong></div><div class="metric"><small>磁场能量</small><strong id="phaseE"></strong></div><div class="metric"><small>电容状态（无负载）</small><strong id="phaseC"></strong></div></div>
-<p id="phaseText" class="note" aria-live="polite"></p><small>亮线为支路电流路径，电容板间并非导线；动画时间不代表真实开关周期。此处使用单向受控开关加反并联二极管模型，MOSFET 沟道导通时也可双向导电。</small></div>
-<div class="tablewrap"><table><thead><tr><th>阶段</th><th>能量流向</th><th>电感电流</th></tr></thead><tbody><tr><td>① Q1</td><td>输入 → L、C</td><td>正向增大</td></tr><tr><td>② D2</td><td>L → C</td><td>正向减小</td></tr><tr><td>③ Q2</td><td>C → L</td><td>反向绝对值增大</td></tr><tr><td>④ D1</td><td>C、L → 输入</td><td>反向绝对值减小</td></tr></tbody></table></div>
-<p>前两种状态构成正向 Buck，后两种状态构成反向 Boost。它们是基本导电状态，不是每个 PWM 周期必须经历的四步；正常带载运行电流可能一直为正。</p>
-<div class="demo"><h3>实验 2 · 电流穿过零点</h3>
-<p>保持下侧导电通路可用，SW≈0V，电容电压短时间近似 12V，L=100μH。于是 di/dt≈−0.12 A/μs。初始电流 +10A，拖动时间观察过零。</p>
-<label for="zero">经过时间：<output id="zeroTime"></output></label><input id="zero" type="range" min="0" max="166.6667" step="any" value="0"><div class="buttons"><button id="zeroMid">跳到过零点</button></div>
-<svg viewBox="0 0 700 230" role="img" aria-label="电感电流从正十安线性下降至负十安"><path class="axis" d="M60 20 V195 H665 M60 110 H665"/><path d="M60 35 L360 110" stroke="#16866c" stroke-width="3"/><path d="M360 110 L660 185" stroke="#3478d4" stroke-width="3"/><path class="grid" d="M360 20 V195"/><g font-size="15"><text x="10" y="40">+10A</text><text x="25" y="115">0</text><text x="10" y="190">−10A</text><text x="60" y="218">0</text><text x="360" y="218" text-anchor="middle">83.33μs</text><text x="660" y="218" text-anchor="end">166.67μs</text></g><circle id="zeroDot" cx="60" cy="35" r="7" fill="#16866c"/></svg>
-<div class="metrics"><div class="metric"><small>电感电流</small><strong id="zeroI"></strong></div><div class="metric"><small>磁场储能 E = ½Li²</small><strong id="zeroE"></strong></div></div><div class="bar"><i id="zeroBar"></i></div><p id="zeroText"></p>
-<p class="note">电流为零不是变化率为零。只要电感两端仍有负电压，并且 Q2 提供反向通路，电流就继续变负。正负 10A 的磁场储能相同。</p></div>
-<div class="demo"><h3>实验 3 · 互补 PWM 和死区</h3>
-<p>两个开关同时导通会直接短路母线。实际开关不能瞬间关断，因此在换向时留出双方均关断的死区（Dead Time）。连续正向电流通常通过 D2 续流；负向电流通常通过 D1 续流。</p>
-<label for="duty">命令占空比：<output id="dutyOut"></output></label><input id="duty" type="range" min="15" max="85" value="25">
-<label for="dead">死区 / 周期：<output id="deadOut"></output></label><input id="dead" type="range" min="0" max="10" value="3">
-<svg viewBox="0 0 700 170" role="img" aria-label="上下管互补PWM时序"><g class="axis"><path d="M70 65 H670 M70 135 H670"/></g><g font-size="16"><text x="15" y="48">Q1</text><text x="15" y="118">Q2</text><text x="615" y="160">时间 →</text></g><g id="deadAreas" fill="#c77718" opacity=".18"></g><path id="pwmTop" fill="none" stroke="#3478d4" stroke-width="3"/><path id="pwmBot" fill="none" stroke="#16866c" stroke-width="3"/></svg><p>忽略死区和损耗时，连续导通稳态 Vout = D × Vin = <output id="idealOut"></output>。死区实际电压受电流方向、器件与驱动延迟影响。</p><small>为便于观察，示意图死区比例被放大；不是实际驱动参数。</small></div>
-<h2 id="system">第二层 · 理解系统</h2>
-<p>现在在电容两端并联负载 R。电感电流在输出节点分成两路：一路供应负载，一路给电容充电（也可以由电容补足电流）。</p>
-<div class="formula">i<sub>L</sub> = i<sub>C</sub> + i<sub>load</sub><br>du<sub>out</sub>/dt = (i<sub>L</sub> − i<sub>load</sub>)/C</div>
-<div class="demo"><h3>实验 4 · 电流差决定电压变化</h3>
-<label for="il">电感电流：<output id="ilOut"></output></label><input id="il" type="range" min="-5" max="20" step=".5" value="10">
-<label for="load">负载电流：<output id="loadOut"></output></label><input id="load" type="range" min="0" max="20" step=".5" value="10">
-<svg viewBox="0 0 700 220" role="img" aria-label="电感、电容、负载三路电流"><defs><marker id="nodeArrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#16866c"/></marker></defs><g class="wire"><path d="M30 65 H105 q10 -26 20 0 q10 -26 20 0 q10 -26 20 0 q10 -26 20 0 H620 V100 L610 109 L630 121 L610 133 L630 145 L620 156 V195 H30 M370 65 V120 M350 120 H390 M350 130 H390 M370 130 V195"/><circle cx="370" cy="65" r="4" fill="currentColor"/></g><g font-size="16"><text x="145" y="30">L</text><text x="385" y="117">C</text><text x="645" y="138">负载</text><text x="380" y="50">Vout</text><text x="230" y="28">iL</text><text x="400" y="100">iC</text><text x="510" y="28">iload</text></g><g stroke="#16866c" stroke-width="4" fill="none" marker-end="url(#nodeArrow)"><path id="ilArrow" d="M215 42 H310"/><path id="icArrow" d="M405 75 V112"/><path id="loadArrow" d="M490 42 H580"/></g></svg>
-<div class="metrics"><div class="metric"><small>电容电流</small><strong id="icOut"></strong></div><div class="metric"><small>0.1ms 后的电压（初始 12V）</small><strong id="vOut"></strong></div></div>
-<svg viewBox="0 0 700 170" role="img" aria-label="短时间输出电压变化曲线"><path class="axis" d="M60 15 V140 H665 M60 75 H665"/><g font-size="13"><text x="15" y="25">15V</text><text x="15" y="79">12V</text><text x="15" y="135">9V</text><text x="60" y="158">0</text><text x="665" y="158" text-anchor="end">0.1ms</text></g><path id="vLine" fill="none" stroke="#3478d4" stroke-width="3"/></svg>
-<p id="loadText" aria-live="polite"></p><small>C=1000μF，假设短时间内两路电流不变。这是局部近似，不是完整动态仿真。</small></div>
-<p>负载突然增大时，电感电流来不及改变，电容就必须补上差额。电容放电，输出电压下降；负载突然减小时则相反。真实电容的 ESR 还会产生额外的瞬时压差。</p>
-<div class="formula">di<sub>L</sub>/dt = (u<sub>SW</sub> − u<sub>out</sub>)/L<br>du<sub>out</sub>/dt = (i<sub>L</sub> − u<sub>out</sub>/R)/C</div>
-<p>这两个微分方程描述理想带电阻负载的功率级。它们就是软件需要控制的对象。电感和电容交换能量，使系统存在动态响应；是否振荡、振荡多久，取决于阻尼、负载和控制器等。</p>
-<h2 id="control">第三层 · 控制系统</h2>
-<p>软件不能让电容电压瞬间改变，它只能通过 PWM 改变电感的平均电压，继而调节电感电流。典型方法是电压外环、电流内环。</p>
-<svg viewBox="0 0 700 235" role="img" aria-label="双闭环控制框图"><defs><marker id="ctlArrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#16866c"/></marker></defs><g fill="#16866c" fill-opacity=".07" stroke="#16866c"><rect x="12" y="38" width="145" height="62" rx="8"/><rect x="192" y="38" width="145" height="62" rx="8"/><rect x="372" y="38" width="120" height="62" rx="8"/><rect x="527" y="38" width="160" height="62" rx="8"/></g><g font-size="16" text-anchor="middle"><text x="84" y="63">电压外环 PI</text><text x="84" y="84">Vref − Vout</text><text x="264" y="63">电流内环 PI</text><text x="264" y="84">Iref − IL</text><text x="432" y="63">PWM / 驱动</text><text x="432" y="84">D、死区</text><text x="607" y="63">功率级</text><text x="607" y="84">半桥 + LC + R</text></g><g stroke="#16866c" stroke-width="2" fill="none" marker-end="url(#ctlArrow)"><path d="M157 69 H190"/><path d="M337 69 H370"/><path d="M492 69 H525"/><path d="M607 100 V150 H264 V102"/><path d="M627 100 V200 H84 V102"/></g><g font-size="13"><text x="175" y="29" text-anchor="middle">Iref</text><text x="355" y="29" text-anchor="middle">D</text><text x="398" y="143">ADC 电流采样</text><text x="309" y="193">ADC 电压采样</text></g></svg>
-<p>电压外环决定需要多大电流，电流内环决定需要多大占空比，PWM 硬件负责开关时序与死区。采样把实际物理状态反馈回来。保护逻辑必须独立考虑过压、过流、驱动异常和快速关断。</p>
-<div class="demo"><h3>实验 5 · 开环与双闭环负载突变对比</h3>
-<p>这是一个可计算的平均模型，而非仅仅画出预设曲线。48V 输入，12V 目标，L=100μH，C=1000μF，等效串联电阻 20mΩ。初始负载 2.4Ω（5A），在 2ms 时增加负载；对比固定占空比和教学用双 PI 控制器。</p>
-<label for="stepLoad">突变后的负载（按 12V 换算）：<output id="stepOut"></output></label><input id="stepLoad" type="range" min="6" max="15" value="10" step="1">
-<div class="legend"><span class="orange">━━ 固定占空比</span><span class="green">━━ 双闭环</span><span>┄ 目标 / 负载突变时刻</span></div>
-<svg viewBox="0 0 700 250" role="img" aria-label="开环与闭环输出电压比较"><g id="simAxes"></g><path id="openV" class="curve" stroke="#c77718"/><path id="closedV" class="curve" stroke="#16866c"/></svg>
-<svg viewBox="0 0 700 215" role="img" aria-label="开环与闭环电感电流比较"><g id="simIAxes"></g><path id="openI" class="curve" stroke="#c77718"/><path id="closedI" class="curve" stroke="#16866c"/></svg>
-<div class="metrics"><div class="metric"><small>开环最低电压</small><strong id="openMin"></strong></div><div class="metric"><small>闭环最低电压</small><strong id="closedMin"></strong></div><div class="metric"><small>20ms 时闭环电压</small><strong id="closedEnd"></strong></div></div>
-<small>采用固定步长 5μs 数值积分，平均开关节点电压为 D×Vin；不模拟开关纹波、ADC 延迟、死区和真实器件。PI 参数只用于教学，不可直接用于硬件。</small></div>
-<h3>把算法写成软件工程师熟悉的形式</h3>
-<pre><code>// 教学伪代码，非实际硬件控制程序
-// 外环较慢，内环较快；这里省略抗积分饱和等保护细节
+<g text-anchor="middle"><text x="32" y="165">48 V</text><text id="Q1" x="136" y="105">Q1</text><text id="Q2" x="136" y="224">Q2</text><text id="D1" x="343" y="111">D1</text><text id="D2" x="343" y="221">D2</text>
+<text x="248" y="142" fill="var(--muted)">SW</text><text x="425" y="119">L</text><text x="546" y="135">≈ 12 V</text><text x="593" y="230">C</text><text x="566" y="205">+</text><text x="137" y="306" fill="var(--muted)">GND</text></g>
+<g fill="var(--wire)"><circle cx="190" cy="36" r="5"/><circle cx="190" cy="159" r="5"/><circle cx="305" cy="159" r="5"/><circle cx="190" cy="282" r="5"/><circle cx="305" cy="282" r="5"/></g>
+<path id="live" class="flow"/><path id="dots" class="flow chase"/>
+<g id="parts" fill="var(--accent)"></g><g id="arrows" fill="var(--accent)"></g>
+</svg>
+<div class="legend"><span><i></i>电流路径</span><span style="--hl:var(--wire)"><i></i>其余支路</span></div></div>
+<div class="fields"><div><h3>选择导电状态</h3><div class="picks">
+<button aria-pressed="true"><b>Q1</b>供能</button><button><b>D2</b>续流</button><button><b>Q2</b>反向储能</button><button><b>D1</b>回馈</button>
+</div></div>
+<div class="metrics"><div><small>电感电流 i<sub>L</sub></small><strong id="current"></strong></div><div><small>电感电压 u<sub>L</sub></small><strong class="accent" id="voltage"></strong></div><div><small>磁场能量</small><strong id="field"></strong></div><div><small>电容状态</small><strong id="charge"></strong></div></div>
+<div class="note" id="phaseInfo"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18C9 15 5 14 5 9a7 7 0 0 1 14 0c0 5-4 6-4 9ZM10 21h4"/></svg> <span id="explain" aria-live="polite"></span></div>
+</div></div>
+<div class="foot">假设 48 V 理想母线可以吸收回馈能量，电容初始电压约为 12 V，暂不接负载。动画仅示意电流方向，电容极板之间没有导线。</div>
+</article>
+<div class="read"><h2>为什么电流能反过来？</h2>
+<p>回到第一课的 Buck 电路。给续流二极管 D2 并联一个可控开关 Q2，再给上管 Q1 反并联二极管 D1，就得到了半桥。下管导通时，即使电感电流已经降到零，电容仍能通过 Q2 建立反向电流。</p>
+<div class="formula"><span>u<sub>L</sub> = L · di<sub>L</sub>/dt</span><span>i<sub>C</sub> = C · du<sub>C</sub>/dt</span></div>
+<p>把从左向右流过电感的电流记为正，电感左端电势减去右端电势得到 u<sub>L</sub>。在有限电压和电流下，电感电流和电容电压都连续变化。电流的方向和变化趋势一起决定了能量的去向。</p>
+<table><thead><tr><th>导电器件</th><th>能量流向</th><th>电感电流</th></tr></thead><tbody>
+<tr><td>Q1</td><td>母线 → L、C</td><td>正向增大</td></tr><tr><td>D2</td><td>L → C</td><td>正向减小</td></tr><tr><td>Q2</td><td>C → L</td><td>反向，绝对值增大</td></tr><tr><td>D1</td><td>C、L → 母线</td><td>反向，绝对值减小</td></tr></tbody></table>
+<p>前两种状态组成正向 Buck，后两种组成反向 Boost。一个 PWM 周期可能只出现其中两种，带载时电流也可能始终为正。图中用单向开关与反并联二极管解释路径。实际 MOSFET 的体二极管能起到反并联二极管的作用，导通的沟道也可双向传导电流。</p></div>
+<article class="lab" id="cross"><div class="labhead"><h2><span class="tag"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/></svg> 实验 02</span>电流穿过零点</h2></div>
+<p>让下侧通路保持可用，开关节点 SW 约为 0 V，电容电压短时间内接近 12 V。电感为 100 μH 时，电流从 +10 A 开始，每微秒减少 0.12 A。拖动时间，看看过零时什么量仍在变化。</p>
+<div class="split"><div class="canvas"><svg viewBox="0 0 570 225" role="img" aria-label="电感电流随时间从正十安降至负十安">
+<path class="grid" d="M65 24H535M65 108H535M65 192H535M65 24V192"/><path class="axis" d="M300 24V192"/>
+<path class="wave" d="M65 24L300 108"/><path class="wave" d="M300 108L535 192" style="stroke:var(--green)"/>
+<g text-anchor="end"><text x="53" y="29">+10 A</text><text x="53" y="113">0</text><text x="53" y="197">−10 A</text><text x="535" y="218">166.67 μs</text></g><text x="65" y="218">0</text><text x="300" y="218" text-anchor="middle">83.33 μs</text>
+<circle id="dot" r="8" stroke="var(--paper)" stroke-width="3"/></svg></div><div class="fields">
+<label><span class="row">经过时间<output id="time"></output></span><input type="range" id="zero" value="0" min="0" max="166.66666666666666" step="any"></label>
+<button class="minor" id="jump">跳到过零点</button>
+<div class="metrics"><div><small>电感电流</small><strong id="zi"></strong></div><div><small>磁场储能 ½Li²</small><strong id="ze"></strong></div></div><div class="track bar"><i id="energyBar"></i></div>
+<div class="note" id="zt"></div></div></div>
+<div class="foot">过零时 di/dt 仍为 −0.12 A/μs。只要负电压持续且 Q2 提供通路，电流就会继续变负。+10 A 与 −10 A 对应的磁场储能都是 5 mJ。</div></article>
+<article class="lab" id="pwm"><div class="labhead"><h2><span class="tag"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/></svg> 实验 03</span>互补 PWM 与死区</h2></div>
+<p>上下管同时导通会短接母线。实际开关需要时间关断，所以换向时要留一段两管都关断的时间，称为死区（Dead Time）。调整参数，观察两个周期内的驱动信号。</p>
+<div class="split"><div class="canvas"><svg viewBox="0 0 570 200" role="img" aria-label="上下管的互补驱动波形及死区"><path class="grid" d="M55 78H555M55 166H555"/><text x="12" y="56">Q1</text><text x="12" y="144">Q2</text><text x="55" y="191">0</text><text x="305" y="191">T</text><text x="555" y="191" text-anchor="end">2T</text><g id="zones" fill="var(--orange)" opacity=".25"></g><path class="wave" id="topPWM"/><path class="wave" style="stroke:var(--green)" id="botPWM"/></svg><div class="legend"><span style="--hl:var(--orange)"><i></i>死区</span></div></div>
+<div class="fields"><label><span class="row">命令占空比 D<output id="dval"></output></span><input id="duty" type="range" min="15" max="85" value="25"></label>
+<label><span class="row">死区占周期比例<output id="deadval"></output></span><input id="dead" type="range" min="0" max="10" value="3"></label>
+<div class="note"><div>连续导通、忽略死区和损耗时，稳态输出电压为 D × 48 V = <output id="ideal"></output>。</div></div></div></div>
+<div class="foot">死区内，正向电流通常经 D2 续流，负向电流通常经 D1 续流。实际电压还取决于器件特性和驱动延迟。图中死区比例为教学演示而放大，不能直接用作驱动参数。</div></article>
+</section>
+<section id="system" aria-label="系统响应"><div class="read"><h2>接上负载，输出电压怎么变？</h2><p>在电容两端并联电阻 R。流过电感的电流先满足负载的需求，多出的部分给电容充电。电感电流不足时，电容放电补上差额。</p>
+<div class="formula"><span>i<sub>L</sub> = i<sub>C</sub> + i<sub>load</sub></span><span>du<sub>out</sub>/dt = (i<sub>L</sub> − i<sub>load</sub>) / C</span></div></div>
+<article class="lab"><div class="labhead"><h2><span class="tag"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/></svg> 实验 04</span>电流差决定电压变化</h2></div>
+<div class="split"><div class="canvas">
+<svg viewBox="0 0 570 300" role="img" aria-label="输出节点三路电流和短时间的电压曲线">
+<path class="wire" d="M40 61H90a10 10 0 0 1 20 0a10 10 0 0 1 20 0a10 10 0 0 1 20 0a10 10 0 0 1 20 0H482V78l-11 7 22 12-22 12 22 12-11 7V149H40M300 61V99M280 99H320M280 110H320M300 110V149"/>
+<circle cx="300" cy="61" r="5" fill="var(--accent)"/>
+<text x="124" y="26">L</text><text x="283" y="34">Vout</text><text x="254" y="110">C</text><text x="505" y="109">R</text><text x="212" y="24">iL</text><text x="392" y="24">iload</text><text x="365" y="109">iC</text>
+<g id="nodeArrows" fill="var(--accent)"></g>
+<path class="grid" d="M60 181H535M60 226H535M60 271H535M60 181V271"/><text x="10" y="186">15 V</text><text x="10" y="231">12 V</text><text x="18" y="276">9 V</text><text x="60" y="295">0</text><text x="535" y="295" text-anchor="end">0.1 ms</text><path class="wave" id="trace"/></svg></div>
+<div class="fields">
+<label><span class="row">电感电流<output id="lv"></output></span><input id="ind" type="range" min="-5" max="20" step=".5" value="10"></label>
+<label><span class="row">负载电流<output id="rv"></output></span><input id="load" type="range" min="0" max="20" step=".5" value="10"></label>
+<div class="metrics"><div><small>电容电流</small><strong id="cv"></strong></div><div><small>0.1 ms 后的电压</small><strong id="out"></strong></div></div>
+<div id="lt" class="note"></div></div></div><div class="foot">初始电压为 12 V，电容为 1000 μF。这里假定两路电流在 0.1 ms 内保持恒定，用来估算瞬时变化趋势。</div></article>
+<div class="read"><h2>从电流差到动态模型</h2><p>负载突然增大时，电感电流来不及跟上，电容就会放电，输出电压随之下降。负载突然减小时，电压则会上升。真实电容的等效串联电阻（ESR）还会引入瞬时压差。</p>
+<div class="formula"><span>di<sub>L</sub>/dt = (u<sub>SW</sub> − u<sub>out</sub>) / L</span><span>du<sub>out</sub>/dt = (i<sub>L</sub> − u<sub>out</sub>/R) / C</span></div>
+<p>把负载电流写成 u<sub>out</sub>/R，就得到了理想功率级的两个微分方程。电感与电容不断交换能量，输出可能在目标值附近来回摆动。负载、阻尼和控制器都会影响振荡幅度及持续时间。</p></div></section>
+<section id="control" aria-label="反馈控制"><div class="read"><h2>软件怎样把输出拉回 12 V？</h2>
+<p>控制器先通过 PWM 改变电感的平均电压，再改变电感电流，最后靠电容的净充电电流调节输出电压。把任务分给两个比例积分（PI）控制器，就得到了电压外环与电流内环。</p>
+<div class="canvas" style="margin:22px 0">
+<svg viewBox="0 0 650 225" class="diagram" role="img" aria-label="电压外环产生电流参考，电流内环产生占空比，功率级通过 ADC 反馈电流和电压">
+<defs><marker id="tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--accent)"/></marker></defs>
+<g stroke="var(--accent)" fill="var(--soft)"><rect x="8" y="36" width="128" height="68" rx="10"/><rect x="180" y="36" width="128" height="68" rx="10"/><rect x="352" y="36" width="112" height="68" rx="10"/><rect x="508" y="36" width="135" height="68" rx="10"/></g><g text-anchor="middle">
+<text x="72" y="63">电压外环 PI</text><text x="72" y="87">Vref − Vout</text><text x="244" y="63">电流内环 PI</text><text x="244" y="87">Iref − IL</text><text x="408" y="63">PWM 驱动</text><text x="408" y="87">互补与死区</text><text x="575" y="63">功率级</text><text x="575" y="87">半桥 + LC + R</text>
+<text x="158" y="28">Iref</text><text x="330" y="28">D</text><text x="400" y="143">ADC 电流采样</text><text x="313" y="194">ADC 电压采样</text></g>
+<g fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#tip)"><path d="M136 70H178"/><path d="M308 70H350"/><path d="M464 70H506"/><path d="M550 104V153H244V106"/><path d="M601 104V204H72V106"/></g></svg><svg viewBox="0 0 320 302" class="portrait" aria-label="双环控制框图" role="img"><g style="font-size:14px;text-anchor:middle"><rect x="14" y="6" width="133" height="54" rx="8" stroke="var(--accent)" fill="var(--soft)"/><text x="81" y="28">电压外环 PI</text><text x="81" y="48">Vref − Vout</text><path d="M81 60v22" stroke="var(--accent)" stroke-width="1.7" marker-end="url(#tip)"/><text x="109" y="77">Iref</text><rect x="14" y="84" width="133" height="54" rx="8" stroke="var(--accent)" fill="var(--soft)"/><text x="81" y="106">电流内环 PI</text><text x="81" y="126">Iref − IL</text><path d="M81 138v22" stroke="var(--accent)" stroke-width="1.7" marker-end="url(#tip)"/><text x="109" y="155">D</text><rect x="14" y="162" width="133" height="54" rx="8" stroke="var(--accent)" fill="var(--soft)"/><text x="81" y="184">PWM 驱动</text><text x="81" y="204">互补与死区</text><path d="M81 216v22" stroke="var(--accent)" stroke-width="1.7" marker-end="url(#tip)"/><text x="109" y="233"></text><rect x="14" y="240" width="133" height="54" rx="8" stroke="var(--accent)" fill="var(--soft)"/><text x="81" y="262">功率级</text><text x="81" y="282">半桥 + LC + R</text><g stroke="var(--accent)" stroke-width="1.7" fill="none" marker-end="url(#tip)"><path d="M147 253H214V111H149"/><path d="M147 279H287V33H149"/></g><text x="215" y="99">电流采样</text><text x="275" y="22">电压采样</text></g></svg></div>
+<p>外环根据电压误差给出目标电流，内环根据电流误差确定占空比。PWM 硬件安排互补开关和死区，ADC 把实测电流、电压送回控制器。实际系统还要独立处理过压、过流、驱动异常和快速关断。</p></div>
+<article class="lab"><div class="labhead"><h2><span class="tag"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/></svg> 实验 05</span>开环与双闭环的负载突变响应</h2></div>
+<p>输入 48 V，目标 12 V，L = 100 μH，C = 1000 μF，串联电阻 20 mΩ。初始负载为 2.4 Ω（5 A）。在 2 ms 时减小负载电阻，比较固定占空比与双 PI 控制下的电压和电流。</p>
+<div id="simulation">
+<label><span class="row">突变后的负载（按 12 V 换算）<output id="amps"></output></span><input type="range" id="step" min="6" max="15" value="10"></label>
+<div class="legend"><span style="--hl:var(--orange)"><i></i>固定占空比</span><span><i></i>双闭环</span><span>┄ 目标值 / 突变时刻</span></div>
+<div class="graphs"><div class="canvas"><strong>输出电压 · V</strong><svg viewBox="0 0 530 252" id="vg" role="img" aria-label="输出电压响应曲线"></svg></div><div class="canvas"><strong>电感电流 · A</strong><svg viewBox="0 0 530 252" id="ig" role="img" aria-label="电感电流响应曲线"></svg></div></div>
+<div class="metrics"><div><small>开环最低电压</small><strong id="omin" style="color:var(--orange)"></strong></div><div><small>闭环最低电压</small><strong id="cmin" class="accent"></strong></div><div><small>20 ms 时闭环电压</small><strong id="end"></strong></div></div></div>
+<div class="note" style="margin:0 3% 22px"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18C9 15 5 14 5 9a7 7 0 0 1 14 0c0 5-4 6-4 9ZM10 21h4"/></svg> <span>留意电压曲线的最低点和终点。这组 PI 参数下，闭环的初次跌落更深，但振荡更小，最终也更接近 12 V。</span></div><div class="foot">平均模型按 5 μs 的步长数值积分，取开关节点平均电压为 D × V<sub>in</sub>。未计入开关纹波、采样延迟、死区和真实器件的非理想特性。PI 参数仅供教学，不能直接用于硬件。</div></article>
+<div class="read"><h2>把控制逻辑写成伪代码</h2>
+<pre><code><span>// 电压外环较慢，电流内环较快
+// 为突出信号关系，省略抗积分饱和及硬件保护</span>
 Iref = voltagePI(Vref - Vout);
 D = clamp(Vout / Vin + currentPI(Iref - IL), 0, 1);
-PWM.update(D); // 硬件负责互补输出与死区</code></pre>
-<p class="note">第一层让我们知道电为什么这样流，第二层让我们知道系统为什么这样动，第三层让我们知道如何让它按目标运动。</p>
-<h2>自测</h2>
-<details><summary>1. 为什么 D2 不能独自建立反向电流？</summary><p>它只允许正向续流，电流过零后截止。Q2 主动导通才能提供反向路径。</p></details>
-<details><summary>2. 电感 10A、负载 15A、C=1000μF，0.1ms 内输出电压如何变化？</summary><p>电容电流 −5A，短时间近似 ΔV=−5×0.0001/0.001=−0.5V。</p></details>
-<details><summary>3. 为什么电感的电流变负不意味着储能变负？</summary><p>储能是 ½Li²，始终非负，电流正负表示磁场方向。</p></details>
-<details><summary>4. 软件提高 PWM 占空比后，输出电压为什么不会立刻升高？</summary><p>电感电流需要时间增加，电容要靠净充电电流改变电压。两个状态变量都连续。</p></details>
-<h2>下一课预告</h2><p>LC 谐振、滤波与频率世界：从储能交换出发，理解阻尼、低通、带通和傅里叶分析。</p><nav><a href="../index.html">返回课程首页</a><a href="001-load-response.html">复习第一课</a></nav>
-<script>
-"use strict";
-const $=id=>document.getElementById(id);
-const loop="M280 150 H350 q10 -32 20 0 q10 -32 20 0 q10 -32 20 0 q10 -32 20 0 H600 V208";
-const rev="M600 208 V150 H430 q-10 -32 -20 0 q-10 -32 -20 0 q-10 -32 -20 0 q-10 -32 -20 0 H280";
-const phases=[
-{q1:true,q2:false,path:"M60 132 V35 H180 V150 H280 "+loop.replace("M280 150 ","")+" M600 222 V275 H60 V168",arrow:"M480 150 H550",i:"正向增大 →",v:"+36 V",e:"增加",c:"充电",text:"Q1 导通，输入母线给 L 和 C 供能；电感电流增大。"},
-{q1:false,q2:false,path:"M280 275 V150 "+loop.replace("M280 150 ","")+" M600 222 V275 H280",arrow:"M480 150 H550",i:"正向减小 →",v:"−12 V",e:"减少",c:"充电",text:"Q1 关闭，正向电流经 D2 续流，电感继续给电容充电；SW 近似为 0V。"},
-{q1:false,q2:true,path:rev+" H180 V275 H600 V222",arrow:"M550 150 H480",i:"← 反向增大",v:"−12 V",e:"增加",c:"放电",text:"Q2 导通且电流已经过零，电容给电感反向储能，负电流绝对值增大。"},
-{q1:false,q2:false,path:rev+" V35 H60 V132 M60 168 V275 H600 V222",arrow:"M550 150 H480",i:"← 反向减小",v:"+36 V",e:"减少",c:"放电",text:"Q2 关闭，电感使 SW 上升并通过 D1 回馈输入母线，负电流绝对值减小。"}
+PWM.update(D); <span>// 由硬件安排互补输出与死区</span></code></pre>
+<p>再看一遍这条因果链。开关决定电流路径，电感与负载的电流差决定电压如何变化，反馈控制器则根据误差调整下一次开关动作。</p></div></section>
+<section id="quiz"><h2>课后自测</h2>
+<details><summary>为什么只靠 D2 无法建立反向电流？</summary><p>D2 只能让正向电感电流续流。电流降到零后，二极管截止。此时需要导通 Q2，为反向电流提供通路。</p></details>
+<details><summary>电感提供 10 A，负载需要 15 A，电容为 1000 μF。0.1 ms 内电压变化多少？</summary><p>电容电流为 10 − 15 = −5 A。若电流近似不变，ΔV = −5 × 0.0001 / 0.001 = −0.5 V。若初始为 12 V，电压就降到 11.5 V。</p></details>
+<details><summary>电感电流变负，为什么储能仍然为正？</summary><p>储能 E = ½Li²。电流符号表明磁场方向，电流平方决定储能大小。只有在过零的一刻，磁场储能降到零。</p></details>
+<details><summary>软件提高 PWM 占空比后，输出电压为什么不会立刻升高？</summary><p>电感电流需要时间才能增大。只有当它超过负载电流，电容才开始净充电，输出电压才会上升。两个状态变量都连续变化。</p></details>
+</section></main>
+<footer><div class="wrap"><div class="kicker">下一课 · 第三课</div><h3>LC 谐振、滤波与频率世界</h3><p>从电感和电容之间的能量交换出发，理解阻尼、低通、带通与傅里叶分析。</p><div class="row"><div class="row"><a href="../index.html">课程首页</a><a href="001-load-response.html">复习第一课</a><a href="003-lc-frequency.html">进入第三课 →</a></div><a href="#top">回到顶部</a></div></div></footer>
+<script>'use strict';
+const $=id=>document.getElementById(id), all=q=>Array.from(document.querySelectorAll(q)),
+set=(id,v)=>$(id).textContent=v, path=(id,d)=>$(id).setAttribute('d',d), val=id=>Number($(id).value);
+document.addEventListener('click',e=>{if(!e.target.closest('#menu summary'))$('menu').open=false});
+const links=all('.tabs a');
+function scrollUpdate(){
+ let n=0;
+ links.forEach((a,j)=>{if($(a.hash.slice(1)).getBoundingClientRect().top<125)n=j});
+ let f=100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);
+ f=Math.max(0,Math.min(100,Math.round(f)));
+ if(f===100)n=3;
+ links.forEach((a,j)=>{a.classList.toggle('active',n===j);if(n===j)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+ set('percent',f+'%');$('progress').style.width=f+'%';
+}
+addEventListener('scroll',scrollUpdate,{passive:true});addEventListener('resize',scrollUpdate);new ResizeObserver(scrollUpdate).observe(document.body);
+const expand=$('expand').innerHTML;
+function focusView(on){
+ document.body.classList.toggle('focus',on);
+ $('expand').title=on?'退出放大':'放大电路图';$('expand').setAttribute('aria-label',$('expand').title);
+ $('expand').innerHTML=on?'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg>':expand;
+ for(let el of [document.querySelector('header'),document.querySelector('nav'),...all('main a,footer a,main button:not(#expand),main input,main details')])el.inert=on;
+}
+$('expand').onclick=()=>focusView(!document.body.classList.contains('focus'));
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('menu').open=false;focusView(false)}});
+const across='H377'+'a12 12 0 0 1 24 0 '.repeat(4)+'H546V216',
+back='M546 216V159H473'+'a12 12 0 0 0 -24 0 '.repeat(4)+'H305';
+const states=[
+ ['Q1','正向增大','+36 V','增加','充电','Q1 导通，母线同时给电感和电容供能。电感两端约为 48 − 12 = 36 V，电流向右增大。','M86 137V36H190V159'+across+'M546 230V282H86V181',[[142,36,0],[190,103,90],[508,159,0],[377,282,180],[86,232,270]]],
+ ['D2','正向减小','−12 V','减少','充电','Q1 关断，电流经 D2 续流。SW 降至约 0 V，电感释放能量，继续给电容充电。','M305 282V159'+across+'M546 230V282H305',[[305,254,270],[508,159,0],[410,282,180]]],
+ ['Q2','反向增大','−12 V','增加','放电','Q2 导通，电流过零后向左流动。电容放电，电感的反向电流绝对值逐渐增大。',back+'H190V282H546V230',[[508,159,180],[246,159,180],[190,219,90],[377,282,0]]],
+ ['D1','反向减小','+36 V','减少','放电','Q2 关断，电感把 SW 电位抬高，D1 导通。电容和电感向母线回馈能量，负电流逐渐接近零。',back+'V36H86V137M86 181V282H546V230',[[508,159,180],[305,64,270],[142,36,180],[86,232,90],[377,282,0]]]
 ];
-let phase=0,timer=null;
-function renderPhase(n){phase=n;const p=phases[n];document.querySelectorAll("[data-phase]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.phase===n)));$("q1").setAttribute("d",p.q1?"M180 72 V112":"M180 72 L160 106");$("q2").setAttribute("d",p.q2?"M180 188 V230":"M180 188 L160 224");["phaseFlow","phaseDots"].forEach(id=>$(id).setAttribute("d",p.path));$("phaseArrow").setAttribute("d",p.arrow);$("phaseDirection").textContent=n<2?"电流向右":"电流向左";$("phaseI").textContent=p.i;$("phaseV").textContent=p.v;$("phaseE").textContent=p.e;$("phaseC").textContent=p.c;$("phaseText").textContent=p.text;}
-document.querySelectorAll("[data-phase]").forEach(b=>b.onclick=()=>{stop();renderPhase(+b.dataset.phase)});function stop(){if(timer!==null)clearInterval(timer);timer=null;$("playPhase").textContent="播放";$("playPhase").setAttribute("aria-pressed","false")}$("playPhase").onclick=()=>{if(timer!==null){stop();return}timer=setInterval(()=>renderPhase((phase+1)%4),2300);$("playPhase").textContent="暂停";$("playPhase").setAttribute("aria-pressed","true")};renderPhase(0);
-function zero(){const t=+$("zero").value,i=10-.12*t,e=.05*i*i;$("zeroTime").textContent=t.toFixed(2)+" μs";$("zeroI").textContent=(i>0?"+":"")+i.toFixed(2)+" A";$("zeroE").textContent=e.toFixed(3)+" mJ";$("zeroDot").setAttribute("cx",60+600*t/166.6667);$("zeroDot").setAttribute("cy",110-7.5*i);$("zeroBar").style.width=Math.min(100,e/5*100)+"%";$("zeroText").textContent=Math.abs(i)<.00001?"电流过零，磁场能量为零，电容仍有电压。":i>0?"电感释放能量，继续给电容充电。":"电容放电，电感建立反向磁场。"}
-$("zero").oninput=zero;$("zeroMid").onclick=()=>{$("zero").value=10/.12;zero()};zero();
-function pwm(){const d=+$("duty").value/100,z=+$("dead").value/100;let a="",b="",areas="";for(let j=0;j<2;j++){const x=70+j*300,s=x+300*z,m=x+300*d,e=m+300*z,end=x+300;a+="M"+x+" 65 H"+s+" V25 H"+m+" V65 H"+end;b+="M"+x+" 135 H"+e+" V95 H"+end+" V135";areas+='<rect x="'+x+'" y="12" width="'+300*z+'" height="130"/><rect x="'+m+'" y="12" width="'+300*z+'" height="130"/>'}$("pwmTop").setAttribute("d",a);$("pwmBot").setAttribute("d",b);$("deadAreas").innerHTML=areas;$("dutyOut").textContent=Math.round(d*100)+"%";$("deadOut").textContent=Math.round(z*100)+"%";$("idealOut").textContent=(48*d).toFixed(2)+" V"}
-$("duty").oninput=$("dead").oninput=pwm;pwm();
-function loadDemo(){const i=+$("il").value,l=+$("load").value,c=i-l,v=12+c*.1;$("ilOut").textContent=i.toFixed(1)+" A";$("loadOut").textContent=l.toFixed(1)+" A";$("icOut").textContent=c.toFixed(1)+" A";$("vOut").textContent=v.toFixed(2)+" V";$("ilArrow").setAttribute("d",i>0?"M215 42 H310":i<0?"M310 42 H215":"");$("icArrow").setAttribute("d",c>0?"M405 75 V112":c<0?"M405 112 V75":"");$("loadArrow").setAttribute("d",l?"M490 42 H580":"");$("vLine").setAttribute("d","M60 75 L665 "+(75-(v-12)*18));$("loadText").textContent=c>0?"电容充电，输出电压上升。":c<0?"电容放电，输出电压下降。":"电容净电流为零，输出电压近似不变。"}
-$("il").oninput=$("load").oninput=loadDemo;loadDemo();
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function simulate(amp,closed){const dt=5e-6,L=1e-4,C=1e-3,r=.02,vin=48;let i=5,v=12,iv=5,ii=0;const d0=(12+r*5)/vin,arr=[];for(let n=0;n<=4000;n++){const t=n*dt,R=t<.002?2.4:12/amp;if(n%10===0)arr.push({t:t*1000,i,v});let d=d0;if(closed){const ev=12-v;let vr=iv+2*ev;const ref=clamp(vr,-5,30);if(vr===ref||(vr>30&&ev<0)||(vr< -5&&ev>0))iv+=1000*ev*dt;const ei=ref-i;const raw=(v+r*i)/vin+.015*ei+ii;d=clamp(raw,0,1);if(raw===d||(raw>1&&ei<0)||(raw<0&&ei>0))ii+=25*ei*dt}const di=(vin*d-v-r*i)/L,dv=(i-v/R)/C;i+=di*dt;v+=dv*dt}return arr}
-function graph(a,b,key,axesId,openId,closedId,height,target){let values=a.concat(b).map(p=>p[key]);let lo=Math.floor(Math.min(...values)-.2),hi=Math.ceil(Math.max(...values)+.2);if(hi-lo<2)hi=lo+2;const y0=height-30,Y=v=>20+(hi-v)/(hi-lo)*(y0-20),X=t=>60+t*30;let axes='<path class="axis" d="M60 20 V'+y0+' H660"/>';for(let j=0;j<=4;j++){const v=lo+(hi-lo)*j/4,y=Y(v);axes+='<path class="grid" d="M60 '+y+' H660"/><text x="52" y="'+(y+4)+'" font-size="12" text-anchor="end">'+v.toFixed(1)+'</text>'}for(let t=0;t<=20;t+=5)axes+='<text x="'+X(t)+'" y="'+(height-9)+'" font-size="12" text-anchor="middle">'+t+'</text>';axes+='<path class="grid" d="M120 20 V'+y0+'"/><text x="125" y="15" font-size="12">负载突变</text><text x="5" y="15" font-size="12">'+(key==="v"?"Vout/V":"IL/A")+'</text><text x="690" y="'+(height-9)+'" text-anchor="end" font-size="12">ms</text>';if(target!==null)axes+='<path stroke="currentColor" stroke-dasharray="6 5" opacity=".5" d="M60 '+Y(target)+' H660"/>';$ (axesId).innerHTML=axes;const p=arr=>arr.map((p,j)=>(j?"L":"M")+X(p.t).toFixed(2)+" "+Y(p[key]).toFixed(2)).join(" ");$(openId).setAttribute("d",p(a));$(closedId).setAttribute("d",p(b))}
-function sim(){const amp=+$("stepLoad").value,a=simulate(amp,false),b=simulate(amp,true);$("stepOut").textContent=amp+" A（"+(12/amp).toFixed(2)+" Ω）";graph(a,b,"v","simAxes","openV","closedV",250,12);graph(a,b,"i","simIAxes","openI","closedI",215,null);$("openMin").textContent=Math.min(...a.map(p=>p.v)).toFixed(3)+" V";$("closedMin").textContent=Math.min(...b.map(p=>p.v)).toFixed(3)+" V";$("closedEnd").textContent=b[b.length-1].v.toFixed(3)+" V"}
-$("stepLoad").oninput=sim;sim();
+function arrow([x,y,r]){return '<path transform="translate('+x+' '+y+') rotate('+r+')" d="M10 0L-7 -8V8Z"/>'}
+let active=0,timer;
+const choices=all('.picks button');
+function draw(n){
+ active=n;const [part,i,u,f,c,t,d,arrows]=states[n];
+ choices.forEach((e,j)=>{e.setAttribute('aria-pressed',j===n);$(states[j][0]).style.fill=j===n?'var(--accent)':'var(--text)'});
+ path('q1',n===0?'M190 76V123':'M190 76L166 116');
+ path('q2',n===2?'M190 195V242':'M190 195L166 235');
+ path('live',d);path('dots',d);
+ const nodes=[[[190,36],[190,76],[190,123],[190,159],[305,159],[190,282],[305,282]],[[305,159],[305,282]],[[190,159],[305,159],[190,195],[190,242],[190,282],[305,282]],[[305,159],[190,36],[305,282],[190,282]]];
+ $('parts').innerHTML=nodes[n].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="5"/>').join('')+(n===1||n===3?'<path transform="translate(305 '+(n===1?200:92)+')" d="M-15 26H15L0 0Z M-15 0H15" stroke="var(--accent)" stroke-width="2.5"/>':'');
+ $('arrows').innerHTML=arrows.map(arrow).join('');
+ $('circuit').setAttribute('aria-label',part+' 导电，'+t);set('mode',n<2?'正向 Buck':'反向 Boost');set('current',i);set('voltage',u);set('field',f);set('charge',c);set('explain',t);
+}
+const play=$('play').innerHTML;
+function stop(){clearInterval(timer);timer=null;$('play').innerHTML=play;$('play').setAttribute('aria-pressed',false);$('play').setAttribute('aria-label','自动播放')}
+$('play').onclick=()=>{if(timer)return stop();timer=setInterval(()=>draw((active+1)%4),3000);$('play').innerHTML='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h3v16H6ZM15 4h3v16h-3Z" fill="currentColor"/></svg><span>暂停播放</span>';$('play').setAttribute('aria-pressed',true);$('play').setAttribute('aria-label','暂停播放')};
+choices.forEach((e,j)=>e.onclick=()=>{stop();draw(j)});$('reset').onclick=()=>{stop();draw(0)};draw(0);
+function bind(ids,fn){ids.split(' ').forEach(id=>$(id).oninput=fn);fn()}
+function zero(){
+ const t=val('zero'),i=Math.round((10-.12*t)*1e6)/1e6,e=.05*i*i;
+ set('time',t.toFixed(2)+' μs');set('zi',(i>0?'+':'')+i.toFixed(2)+' A');set('ze',e.toFixed(3)+' mJ');
+ $('energyBar').style.width=e*20+'%';$('dot').setAttribute('cx',65+t*2.82);$('dot').setAttribute('cy',108-i*8.4);$('dot').setAttribute('fill',i<0?'var(--green)':'var(--accent)');
+ set('zt',i>0?'电感释放磁场能量，电容继续充电。':i<0?'电容放电，电感建立反向磁场。':'此刻电流和磁场储能都为零，电容仍有电压。');
+}
+bind('zero',zero);$('jump').onclick=()=>{$('zero').value=10/.12;zero()};
+bind('duty dead',()=>{
+ const d=val('duty'),z=val('dead');set('dval',d+'%');set('deadval',z+'%');set('ideal',(.48*d).toFixed(2)+' V');
+ let top='',bot='',areas='';
+ for(let x of [55,305]){
+ const m=x+d*2.5,w=z*2.5;
+ top+='M'+x+' 78H'+(x+w)+'V23H'+m+'V78H'+(x+250);
+ bot+='M'+x+' 166H'+(m+w)+'V111H'+(x+250)+'V166';
+ for(let left of [x,m])areas+='<rect x="'+left+'" y="10" width="'+w+'" height="162"/>';
+ }
+ path('topPWM',top);path('botPWM',bot);$('zones').innerHTML=areas;
+});
+bind('ind load',()=>{
+ const i=val('ind'),r=val('load'),c=i-r;
+ set('lv',i.toFixed(1)+' A');set('rv',r.toFixed(1)+' A');set('cv',c.toFixed(1)+' A');set('out',(12+c*.1).toFixed(2)+' V');
+ path('trace','M60 226L535 '+(226-c*1.5));
+ $('nodeArrows').innerHTML=[[i,224,40,0],[r,406,40,0],[c,343,104,90]].map(([v,x,y,a])=>v?'<g transform="translate('+x+' '+y+') rotate('+(v>0?a:a+180)+')"><path d="M-22 0H18" class="wave"/>'+arrow([18,0,0])+'</g>':'').join('');
+ set('lt',c>0?'多余的电流为电容充电，输出电压上升。':c<0?'电容放电补足负载电流，输出电压下降。':'两路电流相等，电容净电流为零，输出电压保持不变。');
+});
+function simulate(amp,closed){
+ const dt=5e-6, L=100e-6, C=1e-3, r=.02, vin=48;
+ const limit=(x,a,b)=>Math.max(a,Math.min(x,b)), samples=[];
+ let v=12,i=5,vInt=5,iInt=0;
+ for(let n=0;n<=4000;n++){
+  if(n%10===0)samples.push({v,i});
+  const R=n<400?2.4:12/amp;
+  let duty=(12+5*r)/vin;
+  if(closed){
+   const ev=12-v,request=2*ev+vInt,ref=limit(request,-5,30);
+   if(ref===request||(request-ref)*ev<0)vInt+=1000*ev*dt;
+   const ei=ref-i,raw=(v+r*i)/vin+.015*ei+iInt;
+   duty=limit(raw,0,1);
+   if(raw===duty||(raw-duty)*ei<0)iInt+=25*ei*dt;
+  }
+  const di=(vin*duty-v-r*i)/L,dv=(i-v/R)/C;
+  i+=dt*di;v+=dt*dv;
+ }
+ return samples;
+}
+function plot(key,open,closed){
+ const values=open.concat(closed).map(s=>s[key]);
+ const min=Math.floor(Math.min(...values)-.2),max=Math.ceil(Math.max(...values)+.2);
+ const Y=v=>26+184*(max-v)/(max-min);
+ let html='';
+ for(let j=0;j<5;j++){
+  const y=26+46*j,x=55+110*j;
+  html+='<path class="grid" d="M55 '+y+'H495"/><text x="44" y="'+(y+5)+'" text-anchor="end">'+(max-j*(max-min)/4).toFixed(2).replace(/0$/,'')+'</text><text x="'+x+'" y="237" text-anchor="middle">'+(j*5)+'</text>';
+ }
+ html+='<path class="axis" d="M99 26V210"/><text x="105" y="18">负载突变</text><text x="507" y="237">ms</text>';
+ if(key==='v')html+='<path class="axis" d="M55 '+Y(12)+'H495"/>';
+ for(const series of [open,closed]){
+  const d=series.map((s,j)=>(j?'L':'M')+(55+j*1.1).toFixed(1)+' '+Y(s[key]).toFixed(2)).join('');
+  html+='<path class="wave" style="stroke:var(--'+(series===open?'orange':'accent')+');stroke-width:2.5" d="'+d+'"/>';
+ }
+ $(key+'g').innerHTML=html;
+}
+bind('step',()=>{
+ const amp=val('step'),open=simulate(amp,false),closed=simulate(amp,true);
+ set('amps',amp+' A（'+(12/amp).toFixed(2)+' Ω）');
+ plot('v',open,closed);plot('i',open,closed);
+ const minV=arr=>Math.min(...arr.map(s=>s.v)).toFixed(3)+' V';
+ set('omin',minV(open));set('cmin',minV(closed));set('end',closed.at(-1).v.toFixed(3)+' V');
+});
 </script></body></html>

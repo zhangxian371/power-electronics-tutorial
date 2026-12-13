@@ -1,21 +1,41 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>前言 · 面向软件工程师的电力电子课程</title><link rel="stylesheet" href="../assets/style.css">
+<title>课程导读 · 面向软件工程师的电力电子课程</title><link rel="stylesheet" href="../assets/style.css">
 <style>
 body{max-width:900px}.lead{font-size:1.15em;line-height:1.8}.tag{font-weight:700;color:var(--accent)}.note{border-left:3px solid #16866c;background:#16866c10;padding:10px 15px;margin:16px 0}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0}.node{border:1px solid #8886;border-radius:10px;padding:12px}.node b,.node small{display:block}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:9px;text-align:left;vertical-align:top;border-bottom:1px solid #8884}td:first-child{white-space:nowrap}.phase{margin:24px 0;scroll-margin-top:12px}.diagram{border:1px solid #8885;border-radius:12px;padding:14px;margin:16px 0}.chain{display:grid;gap:5px;max-width:560px;margin:12px auto}.chain .node{text-align:center}.arrow{text-align:center;opacity:.65}.caption{font-size:.9em;opacity:.8}nav a{margin-right:12px}.checklist label{display:flex;gap:10px;align-items:baseline;padding:7px 0}.checklist input{flex:none}.checklist input:checked+span{text-decoration:line-through;opacity:.7}progress{width:100%}svg{display:block;width:100%;height:auto}svg text{font-family:system-ui,sans-serif;fill:currentColor}.links{display:flex;flex-wrap:wrap;gap:12px}@media(max-width:560px){th,td{padding:6px}.node{padding:9px}}
 </style></head><body>
-<nav><a href="../index.html">← 课程首页</a><a href="000-learning-roadmap.html">第 0 课 · 学习路线与阅读指南</a></nav>
-<p class="tag">PREFACE · 课程目标、知识边界与学习大纲</p>
-<h1>前言：从物理直觉走向数字电源系统设计</h1>
-<p class="lead">软件工程师不仅要理解代码如何运行，还需要理解代码所控制的物理世界。本课程以 Buck 电路为起点，以新能源汽车充电桩供电为应用背景，建立从电路、数学模型、信号与系统、控制理论，到数字控制和供电系统的完整入门主线。</p>
-<p>本课程面向具备一定编程或嵌入式开发经验、希望系统理解电力电子的工程师。它不是完整的大学电气工程课程，也不是仅介绍术语和电源拓扑的科普教程，而是一套以可推导、可仿真、可验证为目标的交互式教材。</p>
-<div class="note"><b>最终学习目标：</b>能够独立理解、建模、分析和仿真一个典型数字电源闭环控制系统，并理解它如何通过嵌入式软件实现；能够解释模块化供电系统的基本动态行为。生产级设计、调试及安全验证还需后续工程专题与实际经验。</div>
-<h2 id="map">一、三卷课程的知识地图</h2>
-<p>课程来自工作中实际遇到的技术问题。探索式学习是起点，系统理论是可随时查阅的知识支撑，工程进阶则根据需要深入。第一卷与第二卷可以并行，不需要先完成前 30 课。</p>
-<div class="steps"><a class="node" href="#work"><small>第一卷 · 第 1～30 课</small><b>工作问题与物理直觉</b><small>从真实问题出发，按需解读、仿真和记录。</small></a><a class="node" href="#syllabus"><small>第二卷 · 第 31～75 课</small><b>核心理论知识</b><small>六阶段，暂定 45 课。</small></a><a class="node" href="#advanced"><small>第三卷 · 第 76 课及以后</small><b>工程进阶知识</b><small>按需深入，不限定课数。</small></a></div>
-<section id="work"><h3>第一卷：工作问题与物理直觉</h3><p>目前已有三课：<a href="001-load-response.html">Buck 与负载动态响应</a>、<a href="002-half-bridge.html">双开关电源</a>、<a href="003-lc-frequency.html">LC 谐振与频率世界</a>。第 4～30 课保留为空位，不提前指定主题。遇到什么问题就研究什么，不要求理论知识完整或连续，也不要求填满所有空位才开始学习核心理论。</p></section>
-<p>第二卷按照知识依赖组织：电路建模 → 信号与系统 → 开关变换器建模 → 自动控制 → 数字控制 → 供电系统。两卷相互支撑，学习顺序可以根据实际需求灵活选择。</p>
-<h2>二、必须打通的理论链条</h2>
+<nav class="links"><a href="../index.html">← 课程首页</a><a href="#syllabus">课程大纲</a><a href="000-learning-roadmap.html">学习资源</a></nav>
+<h1>课程导读</h1>
+<p class="lead">面向有编程或嵌入式经验的软件工程师。从 Buck 电源入手，理解代码怎样通过采样、PWM 和反馈控制电流与电压，并用仿真验证判断。</p>
+<h2>从哪里开始</h2>
+<div class="steps">
+<a class="node" href="001-load-response.html"><b>从实际问题入手</b><small>开始第 1 课，观察负载突变时电源如何响应。</small></a>
+<a class="node" href="#syllabus"><b>按主题补基础</b><small>从第二卷大纲查找电路建模、信号与系统、反馈控制等主题。</small></a>
+</div>
+<h2 id="map">三卷怎么学</h2>
+<p>第一卷从工作中的问题出发，第二卷提供系统理论，两卷可以并行。第三卷按工作需要选读。</p>
+<div class="steps">
+<a id="work" class="node" href="../index.html#work"><b>第一卷 · 工作问题与物理直觉</b><small>第 1～30 课 · 选读 Buck、半桥、LC 谐振和母线稳定性等案例。</small></a>
+<a class="node" href="#syllabus"><b>第二卷 · 核心理论知识</b><small>第 31～75 课 · 按六个阶段规划。</small></a>
+<a class="node" href="#advanced"><b>第三卷 · 工程进阶知识</b><small>第 76 课起 · 从数字电源知识地图查找工程专题。</small></a>
+</div>
+<h2 id="syllabus">课程大纲 · 第二卷核心理论（第 31～75 课）</h2>
+<p>六阶段暂定 45 课，以下为已确定的阶段边界及知识范围，不强行指定每一课的具体标题。正式编写时根据内容容量划分小节。阶段验收属于理论卷的学习目标，而不是日常工作问题解读的考核要求。目前核心理论卷尚未发布。</p>
+<div class="tablewrap"><table><thead><tr><th>阶段</th><th>知识领域</th><th>课号</th><th>课数</th></tr></thead><tbody><tr><td>1</td><td><a href="#phase1">电路理论与数学建模</a></td><td>31～38</td><td>8</td></tr><tr><td>2</td><td><a href="#phase2">信号与系统</a></td><td>39～45</td><td>7</td></tr><tr><td>3</td><td><a href="#phase3">开关电源原理与动态建模</a></td><td>46～52</td><td>7</td></tr><tr><td>4</td><td><a href="#phase4">自动控制理论</a></td><td>53～61</td><td>9</td></tr><tr><td>5</td><td><a href="#phase5">数字信号处理与数字控制</a></td><td>62～68</td><td>7</td></tr><tr><td>6</td><td><a href="#phase6">电力电子与供电系统</a></td><td>69～75</td><td>7</td></tr><tr><td colspan="3"><b>合计</b></td><td><b>45</b></td></tr></tbody></table></div>
+<section class="phase" id="phase1"><h3>阶段 1 · 电路理论与数学建模（31～38）</h3><p><b>核心知识：</b>电路基本约束与等效电路；电感、电容与初始条件；RC/RL/RLC 动态；微分方程；复数、相量、交流阻抗和功率。</p><p class="note"><b>阶段验收：</b>从电路图建立微分方程，分析典型动态电路。</p></section>
+<section class="phase" id="phase2"><h3>阶段 2 · 信号与系统（39～45）</h3><p><b>核心知识：</b>LTI、冲激响应、阶跃响应、卷积；傅里叶级数与变换；拉普拉斯变换；传递函数、极点零点、频率响应与滤波。</p><p class="note"><b>阶段验收：</b>解释简单电路的时域、频域响应。</p></section>
+<section class="phase" id="phase3"><h3>阶段 3 · 开关电源原理与动态建模（46～52）</h3><p><b>核心知识：</b>Buck、Boost 与 Buck-Boost；伏秒平衡、电荷平衡、CCM/DCM 与纹波；状态空间、平均模型与小信号模型。</p><p class="note"><b>阶段验收：</b>推导 Buck 稳态关系及占空比到输出的小信号模型，明确模型假设。</p></section>
+<section class="phase" id="phase4"><h3>阶段 4 · 自动控制理论（53～61）</h3><p><b>核心知识：</b>开闭环、环路增益、稳态误差、抗扰动；PI/PID、限幅与抗积分饱和；Routh、根轨迹、Nyquist、伯德图、稳定裕度、带宽、环路补偿与前馈。</p><p class="note"><b>阶段验收：</b>设计并仿真基础闭环控制器，解释稳定裕度和动态响应。</p></section>
+<section class="phase" id="phase5"><h3>阶段 5 · 数字信号处理与数字控制（62～68）</h3><p><b>核心知识：</b>ADC、采样定理、混叠、量化；差分方程、欧拉法、Tustin、Z 变换与单位圆稳定性；FIR/IIR、离散 PI、PWM、死区、采样同步、ISR、延迟与抖动。</p><p class="note"><b>阶段验收：</b>将连续控制器转化为周期执行的软件，并分析采样、滤波和延迟。</p></section>
+<section class="phase" id="phase6"><h3>阶段 6 · 电力电子与供电系统（69～75）</h3><p><b>核心知识：</b>三相交流、整流、PFC、Clarke/Park 变换与 PLL；变压器、LLC、软开关；电压电流双闭环、多模块均流、恒功率负载与母线稳定性。</p><p class="note"><b>阶段验收：</b>画出模块化供电系统的功率、控制与信息通路，在简化模型下解释系统动态。</p></section>
+<h2 id="advanced">第三卷 · 工程进阶（第 76 课起）</h2>
+<p>45 课核心理论以覆盖主要理论主线为目标，但不是完整工程能力的保证。以下知识将在第 76 课及以后的工程进阶专题按需深入学习，不预设固定课数。</p>
+<div class="tablewrap"><table><thead><tr><th>领域</th><th>进阶内容</th></tr></thead><tbody><tr><td>功率器件与磁性元件</td><td>MOSFET、IGBT、SiC、GaN、磁芯、磁饱和、变压器设计</td></tr><tr><td>模拟电路与信号链</td><td>运放、隔离、采样标定、传感器与调理电路</td></tr><tr><td>交流电网与三相系统</td><td>三相 PFC、PLL、并网与调制的深入分析</td></tr><tr><td>高级控制与建模</td><td>高级补偿器、阻抗稳定性、多变量、非线性、鲁棒控制</td></tr><tr><td>实时嵌入式底层</td><td>寄存器、DMA、驱动、定点运算与执行时间优化</td></tr><tr><td>运行管理</td><td>预充电、启停、故障保护、降额、充电管理</td></tr><tr><td>EMC 与可靠性</td><td>电磁干扰、热设计、绝缘与安全</td></tr><tr><td>工程验证</td><td>仪器、实物调试、SIL/HIL、故障注入</td></tr></tbody></table></div>
+<p>遇到内容较密集的主题，编写时可拆分为多个小节。对 PFC、LLC 和系统稳定性，本阶段以基本理解及简化模型分析为目标，不等同于能独立完成生产级设计。</p>
+<p><a href="076-digital-power-roadmap.html">第 76 课：数字电源软件工程师的完整知识地图</a> 是阶段性回顾和进阶索引，建议在学习第 31～75 课后回顾；也可随时作为导航查阅。与核心理论有重叠的知识点，在进阶阶段进一步加深。</p>
+<details><summary>查看理论链条、数学工具与综合实践</summary>
+<h2>从开关电路到控制器</h2>
+
 <p>修订后的大纲将原来容易遗漏的六个基础领域纳入主干课程，而不是等到工程进阶阶段才学习。</p>
 <div class="tablewrap"><table><thead><tr><th>领域</th><th>为什么必须学习</th><th>课号</th></tr></thead><tbody>
 <tr><td>稳态建模</td><td>伏秒平衡、电荷平衡、CCM/DCM、纹波；能够解释理想 Buck 在连续导通稳态下为什么满足 Vout = D·Vin。</td><td>46～52</td></tr>
@@ -33,19 +53,10 @@ body{max-width:900px}.lead{font-size:1.15em;line-height:1.8}.tag{font-weight:700
 <div class="node"><b>传递函数 Gvd(s)</b><small>占空比的小信号变化 → 输出电压的小信号变化</small></div><div class="arrow">↓</div>
 <div class="node"><b>控制器设计与数字实现</b><small>PI、伯德图、环路补偿、离散化与仿真验证</small></div>
 </div><p class="caption">以典型变换器为例；平均和小信号模型各有适用范围，不能代替所有开关级或大信号分析。</p></div>
-<h2 id="syllabus">三、第二卷：核心理论知识（第 31～75 课）</h2>
-<p>六阶段暂定 45 课，以下为已确定的阶段边界及知识范围，不强行指定每一课的具体标题。正式编写时根据内容容量划分小节。阶段验收属于理论卷的学习目标，而不是日常工作问题解读的考核要求。目前核心理论卷尚未发布。</p>
-<div class="tablewrap"><table><thead><tr><th>阶段</th><th>知识领域</th><th>课号</th><th>课数</th></tr></thead><tbody><tr><td>1</td><td><a href="#phase1">电路理论与数学建模</a></td><td>31～38</td><td>8</td></tr><tr><td>2</td><td><a href="#phase2">信号与系统</a></td><td>39～45</td><td>7</td></tr><tr><td>3</td><td><a href="#phase3">开关电源原理与动态建模</a></td><td>46～52</td><td>7</td></tr><tr><td>4</td><td><a href="#phase4">自动控制理论</a></td><td>53～61</td><td>9</td></tr><tr><td>5</td><td><a href="#phase5">数字信号处理与数字控制</a></td><td>62～68</td><td>7</td></tr><tr><td>6</td><td><a href="#phase6">电力电子与供电系统</a></td><td>69～75</td><td>7</td></tr><tr><td colspan="3"><b>合计</b></td><td><b>45</b></td></tr></tbody></table></div>
-<section class="phase" id="phase1"><h3>阶段 1 · 电路理论与数学建模（31～38）</h3><p><b>核心知识：</b>电路基本约束与等效电路；电感、电容与初始条件；RC/RL/RLC 动态；微分方程；复数、相量、交流阻抗和功率。</p><p class="note"><b>阶段验收：</b>从电路图建立微分方程，分析典型动态电路。</p></section>
-<section class="phase" id="phase2"><h3>阶段 2 · 信号与系统（39～45）</h3><p><b>核心知识：</b>LTI、冲激响应、阶跃响应、卷积；傅里叶级数与变换；拉普拉斯变换；传递函数、极点零点、频率响应与滤波。</p><p class="note"><b>阶段验收：</b>解释简单电路的时域、频域响应。</p></section>
-<section class="phase" id="phase3"><h3>阶段 3 · 开关电源原理与动态建模（46～52）</h3><p><b>核心知识：</b>Buck、Boost 与 Buck-Boost；伏秒平衡、电荷平衡、CCM/DCM 与纹波；状态空间、平均模型与小信号模型。</p><p class="note"><b>阶段验收：</b>推导 Buck 稳态关系及占空比到输出的小信号模型，明确模型假设。</p></section>
-<section class="phase" id="phase4"><h3>阶段 4 · 自动控制理论（53～61）</h3><p><b>核心知识：</b>开闭环、环路增益、稳态误差、抗扰动；PI/PID、限幅与抗积分饱和；Routh、根轨迹、Nyquist、伯德图、稳定裕度、带宽、环路补偿与前馈。</p><p class="note"><b>阶段验收：</b>设计并仿真基础闭环控制器，解释稳定裕度和动态响应。</p></section>
-<section class="phase" id="phase5"><h3>阶段 5 · 数字信号处理与数字控制（62～68）</h3><p><b>核心知识：</b>ADC、采样定理、混叠、量化；差分方程、欧拉法、Tustin、Z 变换与单位圆稳定性；FIR/IIR、离散 PI、PWM、死区、采样同步、ISR、延迟与抖动。</p><p class="note"><b>阶段验收：</b>将连续控制器转化为周期执行的软件，并分析采样、滤波和延迟。</p></section>
-<section class="phase" id="phase6"><h3>阶段 6 · 电力电子与供电系统（69～75）</h3><p><b>核心知识：</b>三相交流、整流、PFC、Clarke/Park 变换与 PLL；变压器、LLC、软开关；电压电流双闭环、多模块均流、恒功率负载与母线稳定性。</p><p class="note"><b>阶段验收：</b>画出模块化供电系统的功率、控制与信息通路，在简化模型下解释系统动态。</p></section>
-<h2>四、数学工具：按需学习，而非重新读一遍大学</h2>
+<h2>数学工具</h2>
 <div class="tablewrap"><table><thead><tr><th>数学工具</th><th>应用场景</th><th>目标深度</th></tr></thead><tbody><tr><td>微积分</td><td>电压电流变化、储能、PI</td><td>熟练应用</td></tr><tr><td>常微分方程</td><td>电路动态建模</td><td>熟练应用</td></tr><tr><td>复数与欧拉公式</td><td>交流电、频率、相位</td><td>熟练应用</td></tr><tr><td>线性代数与矩阵</td><td>状态空间、坐标变换</td><td>基础应用</td></tr><tr><td>傅里叶变换</td><td>谐波、频谱、滤波</td><td>基础应用</td></tr><tr><td>拉普拉斯变换</td><td>传递函数、连续控制</td><td>熟练应用</td></tr><tr><td>Z 变换</td><td>数字控制、数字滤波</td><td>熟练应用</td></tr><tr><td>泰勒展开</td><td>小信号线性化</td><td>基础应用</td></tr><tr><td>数值计算</td><td>Python 仿真、离散化</td><td>熟练应用</td></tr></tbody></table></div>
 <p>每个数学工具都应与一个具体电源问题关联：先知道它为什么存在，再理解推导过程，最后用仿真验证。</p>
-<h2>五、贯穿课程的综合实践：数字 Buck 电源仿真</h2>
+<h2>综合实践 · 数字 Buck 电源仿真</h2>
 <p>从零构建一个软件中的数字 Buck 电源。以电路方程为起点，逐步加入平均模型、小信号分析、反馈控制器、离散采样、PWM、限幅和负载扰动；先完成单电压环，再扩展到电压电流双闭环。</p>
 <div class="diagram"><svg viewBox="0 0 660 330" role="img" aria-label="数字Buck双闭环控制仿真架构"><defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="#888"/></marker></defs>
 <rect x="85" y="15" width="560" height="125" rx="12" fill="#3478d410" stroke="#3478d4" stroke-dasharray="5 4"/><text x="100" y="38" font-size="15">数字控制软件</text>
@@ -59,16 +70,7 @@ body{max-width:900px}.lead{font-size:1.15em;line-height:1.8}.tag{font-weight:700
 <p>建议实验场景包括：改变目标电压、输入电压和负载；比较不同 PI 参数；注入采样与计算延迟；观察超调、稳态误差、恢复时间和稳定裕度。明确模型假设、仿真步长及采样周期，并区分仿真结果与真实产品的性能。</p>
 <h3>最终能力验收表</h3>
 <div class="diagram checklist"><p><b id="count">0 / 10</b>　<small>以独立解释、推导或仿真为验收标准</small></p><progress id="progress" value="0" max="10"></progress><label><input type="checkbox"><span>从电路图推导微分方程</span></label><label><input type="checkbox"><span>建立平均模型与小信号模型，并说明适用条件</span></label><label><input type="checkbox"><span>推导并理解传递函数</span></label><label><input type="checkbox"><span>分析伯德图与稳定性</span></label><label><input type="checkbox"><span>设计 PI 控制器的基础参数</span></label><label><input type="checkbox"><span>将控制算法离散化为 C/C++ 代码</span></label><label><input type="checkbox"><span>仿真负载突变、电压跌落和振荡</span></label><label><input type="checkbox"><span>分析采样与计算延迟的影响</span></label><label><input type="checkbox"><span>解释 PFC、LLC 和双闭环的基本原理</span></label><label><input type="checkbox"><span>在简化模型下分析模块并联与母线稳定性</span></label><p class="caption">本页勾选仅用于本次阅读，不保存进度。</p></div>
-<h2 id="advanced">六、第三卷：课程边界与工程进阶（第 76 课起）</h2>
-<p>45 课核心理论以覆盖主要理论主线为目标，但不是完整工程能力的保证。以下知识将在第 76 课及以后的工程进阶专题按需深入学习，不预设固定课数。</p>
-<div class="tablewrap"><table><thead><tr><th>领域</th><th>进阶内容</th></tr></thead><tbody><tr><td>功率器件与磁性元件</td><td>MOSFET、IGBT、SiC、GaN、磁芯、磁饱和、变压器设计</td></tr><tr><td>模拟电路与信号链</td><td>运放、隔离、采样标定、传感器与调理电路</td></tr><tr><td>交流电网与三相系统</td><td>三相 PFC、PLL、并网与调制的深入分析</td></tr><tr><td>高级控制与建模</td><td>高级补偿器、阻抗稳定性、多变量、非线性、鲁棒控制</td></tr><tr><td>实时嵌入式底层</td><td>寄存器、DMA、驱动、定点运算与执行时间优化</td></tr><tr><td>运行管理</td><td>预充电、启停、故障保护、降额、充电管理</td></tr><tr><td>EMC 与可靠性</td><td>电磁干扰、热设计、绝缘与安全</td></tr><tr><td>工程验证</td><td>仪器、实物调试、SIL/HIL、故障注入</td></tr></tbody></table></div>
-<p>遇到内容较密集的主题，编写时可拆分为多个小节。对 PFC、LLC 和系统稳定性，本阶段以基本理解及简化模型分析为目标，不等同于能独立完成生产级设计。</p>
-<p><a href="076-digital-power-roadmap.html">第 76 课：数字电源软件工程师的完整知识地图</a> 是阶段性回顾和进阶索引，建议在学习第 31～75 课后回顾；也可随时作为导航查阅。与核心理论有重叠的知识点，在进阶阶段进一步加深。</p>
-<h2>七、如何学习这套课程</h2>
-<div class="steps"><div class="node"><b>物理直觉</b><small>先理解现象与能量路径。</small></div><div class="node"><b>数学推导</b><small>写出方程、模型和假设。</small></div><div class="node"><b>交互仿真</b><small>改变参数、观察响应、验证判断。</small></div><div class="node"><b>工程应用</b><small>回到嵌入式代码、时序、系统边界。</small></div></div>
-<p>日常优先从工作中遇到的问题出发，感兴趣就深入研究并沉淀为笔记；理论卷可快速浏览、按需查阅或系统学习，不必把课数或学习时长当作硬性考核。真实高压设备的测试须遵守实验室安全规程，由具备资质的人员完成。</p>
-<h2>延伸阅读</h2><p>Robert W. Erickson 与 Dragan Maksimović，<i>Fundamentals of Power Electronics</i>（第 3 版）；MIT OpenCourseWare 的 Signals and Systems 与反馈控制课程；TI 的数字电源控制及实时 MCU 培训资料。这些资料用于进一步学习，非本课程的认证依据。</p>
-<p class="note"><b>课程的核心追求：</b>不是记住大量电气术语，而是建立一个能够从物理规律出发、经过数学建模、用软件控制并验证系统行为的思维体系。</p>
-<nav class="links"><a href="../index.html">← 返回课程首页</a><a href="001-load-response.html">开始第一课 →</a></nav>
+</details>
+<nav class="links"><a href="../index.html">← 课程首页</a><a href="001-load-response.html">开始第 1 课 →</a><a href="000-learning-roadmap.html">学习资源</a></nav>
 <script>const boxes=[...document.querySelectorAll('.checklist input')];function refresh(){const n=boxes.filter(x=>x.checked).length;document.getElementById('count').textContent=n+' / '+boxes.length;document.getElementById('progress').value=n}boxes.forEach(x=>x.addEventListener('change',refresh));refresh();</script>
 </body></html>

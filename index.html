@@ -1,11 +1,246 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>面向软件工程师的电力电子课程</title><link rel="stylesheet" href="assets/style.css"><h1>面向软件工程师的电力电子课程</h1><p>从物理直觉出发，理解代码所控制的电流、电压与能量。</p><h2>课程目录</h2><section><small>前言 · 课程目标与正式学习大纲</small><h3><a href="lessons/preface.html">从物理直觉走向数字电源系统设计</a></h3><p>建议首先阅读：三卷学习架构、45 课核心理论规划、知识边界与综合 Buck 仿真项目。</p></section><section><small>第 0 课 · 学习路线与阅读指南</small><h3><a href="lessons/000-learning-roadmap.html">软件工程师如何系统学习电力电子？</a></h3><p>五本推荐书籍、工程资料、交互式阻尼实验、三个月学习路线与数字电源闭环架构。</p></section><h2>第一卷 · 工作问题与物理直觉（第 1～30 课）</h2><p>从工作中遇到的问题出发，按需解读、仿真和记录，不预设学习顺序。</p><section><small>第一课 · Buck 与动态响应</small><h3><a href="lessons/001-load-response.html">为什么负载变化会导致电源输出电流、输出电压变化？</a></h3><p>欧姆定律、电容储能、电感电流连续性与闭环控制。</p></section><section><small>第二课 · 双开关半桥</small><h3><a href="lessons/002-half-bridge.html">双开关电源：从能量流动到控制系统</a></h3><p>四种电流路径、电流过零、互补 PWM 与死区、负载动态和双闭环仿真。</p></section><section><small>第三课 · LC 谐振与频域分析</small><h3><a href="lessons/003-lc-frequency.html">LC 谐振、滤波与频率世界</a></h3><p>LC 能量交换、RLC 阻尼、感抗与容抗、低通与带通、傅里叶级数及 Buck 纹波。</p></section><section><small>第四课 · 闭环控制与母线稳定性</small><h3><a href="lessons/004-feedback-stability.html">为什么闭环控制能够稳定母线电压，却也可能导致母线电压振荡？</a></h3><p>负反馈、PI 参数、采样延迟、Buck 动态仿真、波特图与稳定裕度、并联模块均流。</p></section><p>第 5～30 课：预留给实际工作中遇到的问题，暂不指定主题。</p>
-<h2>第二卷 · 核心理论知识（第 31～75 课）</h2><p>暂定 45 课，尚未发布。可与第一卷并行学习，不必等待前 30 课填满。</p>
-<section><small>第 31～38 课 · 8 课（规划）</small><h3><a href="lessons/preface.html#phase1">电路理论与数学建模</a></h3></section>
-<section><small>第 39～45 课 · 7 课（规划）</small><h3><a href="lessons/preface.html#phase2">信号与系统</a></h3></section>
-<section><small>第 46～52 课 · 7 课（规划）</small><h3><a href="lessons/preface.html#phase3">开关电源原理与动态建模</a></h3></section>
-<section><small>第 53～61 课 · 9 课（规划）</small><h3><a href="lessons/preface.html#phase4">自动控制理论</a></h3></section>
-<section><small>第 62～68 课 · 7 课（规划）</small><h3><a href="lessons/preface.html#phase5">数字信号处理与数字控制</a></h3></section>
-<section><small>第 69～75 课 · 7 课（规划）</small><h3><a href="lessons/preface.html#phase6">电力电子与供电系统</a></h3></section>
-<h2>第三卷 · 工程进阶知识（第 76 课及以后）</h2>
-<section><small>第 76 课 · 阶段性回顾与工程进阶路线</small><h3><a href="lessons/076-digital-power-roadmap.html">数字电源软件工程师的完整知识地图</a></h3><p>核心理论学习后的回顾、八大工程专题与技术发展方向，以新能源汽车充电桩供电为应用场景。</p></section>
-<p>第 77 课及以后：按需扩展功率器件、采样信号链、三相系统、高级控制、实时架构、故障保护、可靠性和工程验证，不限制课数。</p></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>面向软件工程师的电力电子课程 | 电力电子实验室</title>
+  <meta name="description" content="从 Buck 负载响应到数字电源闭环控制，通过交互实验理解电流、电压与能量。课程分为工作问题与物理直觉、核心理论和工程进阶三卷。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23008069'/%3E%3Cpath d='M4 16h6l4-9 5 18 4-9h5' stroke='white' fill='none' stroke-width='2.4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/lab.css">
+  <link rel="stylesheet" href="assets/catalog.css">
+  <script src="assets/theme.js"></script>
+</head>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="pulse" d="M2 12h5l3-8 4 16 3-8h5"/>
+      <path id="book" d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/>
+      <path id="route" d="M6 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5Zm12 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5ZM8.5 5.5h8a3.25 3.25 0 0 1 0 6.5h-9a3.25 3.25 0 0 0 0 6.5h8"/>
+      <path id="layers" d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>
+      <path id="arrow" d="M4 12h16m-7-7 7 7-7 7"/>
+      <path id="flask" d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/>
+    </defs>
+  </svg>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="#top"><span class="mark"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#pulse"/></svg></span>电力电子实验室</a>
+      <div class="tools">
+        <div class="site-links">
+          <a href="#top" aria-current="page">课程首页</a>
+          <a href="lessons/preface.html">课程导读</a>
+          <a href="lessons/000-learning-roadmap.html">学习资源</a>
+        </div>
+        <span class="sep"></span>
+        <a class="ct github" href="https://github.com/zhangxian371/power-electronics-tutorial" aria-label="GitHub 课程仓库">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.04c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.19 1.13-2.96-.11-.28-.49-1.4.11-2.91 0 0 .93-.3 3.03 1.13a10.5 10.5 0 0 1 5.52 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.51.22 2.63.11 2.91.7.77 1.13 1.76 1.13 2.96 0 4.23-2.57 5.16-5.02 5.43.39.34.74 1.01.74 2.04v3c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <button id="theme" aria-label="切换深色模式" title="切换深色模式">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3A9.2 9.2 0 1 0 21 14Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="intro">
+        <div class="kicker">
+          <svg class="icon" viewBox="0 0 36 16" aria-hidden="true"><path d="M1 13h6V3h8v10h7V3h8v10h5"/></svg>
+          POWER ELECTRONICS
+        </div>
+        <h1>电力电子课程</h1>
+        <p>面向软件工程师的交互式课程。从 Buck 电路出发，<br>理解代码如何控制电流、电压与能量。</p>
+        <div class="actions">
+          <a class="btn primary" href="lessons/001-load-response.html">开始第 1 课<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></a>
+          <a class="btn" href="lessons/preface.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#route"/></svg>查看学习路线</a>
+        </div>
+      </div>
+
+      <div class="assembly">
+        <img src="assets/buck-converter.webp" width="1774" height="887" fetchpriority="high" alt="Buck 电源板，左侧是 MOSFET 开关管，中间是铜线绕制的储能电感，右侧是两颗滤波电容。">
+        <svg viewBox="0 0 640 400" class="annotations" aria-hidden="true">
+          <g class="leaders">
+            <path d="M204 193L100 89H6"/>
+            <path d="M483 128L552 59H638"/>
+            <path d="M329 196L482 349H596"/>
+          </g>
+          <circle cx="204" cy="193" r="5"/>
+          <circle cx="483" cy="128" r="5"/>
+          <circle cx="329" cy="196" r="5"/>
+          <text x="8" y="78">MOSFET</text>
+          <text x="635" y="48" text-anchor="end">滤波电容 <tspan>C</tspan></text>
+          <text x="594" y="338" text-anchor="end">储能电感 <tspan>L</tspan></text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <nav aria-label="课程目录">
+    <div class="wrap row">
+      <div class="tabs">
+        <a href="#work" class="active" aria-current="location"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#flask"/></svg>工作问题</a>
+        <a href="#theory"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#book"/></svg>核心理论</a>
+        <a href="#advanced"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#layers"/></svg>工程进阶</a>
+      </div>
+      <a href="lessons/preface.html#syllabus" class="ct syllabus">课程大纲<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section class="lab" id="work">
+      <div class="labhead">
+        <h2><span class="tag">第一卷</span>工作问题与物理直觉</h2>
+        <span class="range">第 1～30 课<span>已发布 4 课</span></span>
+      </div>
+      <div class="courses">
+        <a class="lesson load" href="lessons/001-load-response.html">
+          <div class="cover">
+            <span>第 01 课</span>
+            <svg class="graph" viewBox="0 0 260 112" aria-hidden="true">
+              <path class="guide" d="M10 50H250M63 9V105"/>
+              <path class="second" d="M10 30H63V8H250"/>
+              <path d="M10 50H63C74 50 75 94 98 94S126 39 153 39S179 54 203 53S223 50 250 50"/>
+              <circle cx="98" cy="94" r="4"/>
+              <circle cx="153" cy="39" r="3.5"/>
+            </svg>
+          </div>
+          <div class="lesson-copy">
+            <h3>Buck 与负载响应<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></h3>
+            <p>负载电阻突然减小时，<span>输出电压为什么先降后升？</span></p>
+          </div>
+        </a>
+        <a class="lesson bridge" href="lessons/002-half-bridge.html">
+          <div class="cover">
+            <span>第 02 课</span>
+            <svg class="graph" viewBox="0 0 260 112" aria-hidden="true">
+              <path class="wire" d="M72 51V64M58 66L72 83V98"/>
+              <path d="M30 10H72V51H100a10 10 0 0 1 20 0 10 10 0 0 1 20 0 10 10 0 0 1 20 0 10 10 0 0 1 20 0H211V69M196 69H226M196 78H226M211 78V98H30"/>
+              <path class="symbols" d="M17 6V14M13 10H21M13 98H21M131 24H151L145 18M151 24L145 30"/>
+              <circle cx="72" cy="21" r="3.6"/>
+              <circle cx="72" cy="39" r="3.6"/>
+              <circle cx="72" cy="51" r="3.6"/>
+              <circle class="wire" cx="72" cy="64" r="3.6"/>
+              <circle class="wire" cx="72" cy="83" r="3.6"/>
+            </svg>
+          </div>
+          <div class="lesson-copy">
+            <h3>双开关电源<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></h3>
+            <p>PWM 死区内两管都关断，<span>电感电流从哪里流过？</span></p>
+          </div>
+        </a>
+        <a class="lesson resonance" href="lessons/003-lc-frequency.html">
+          <div class="cover">
+            <span>第 03 课</span>
+            <svg class="graph" viewBox="0 0 260 112" aria-hidden="true">
+              <path class="guide" d="M10 55H250"/>
+              <path class="second" d="M10 16C40 16 40 94 70 94S100 16 130 16S160 94 190 94S220 16 250 16"/>
+              <path d="M10 55Q25 16 40 16C70 16 70 94 100 94S130 16 160 16S190 94 220 94Q235 94 250 55"/>
+              <circle cx="40" cy="16" r="3.6"/>
+              <circle cx="160" cy="16" r="3.6"/>
+            </svg>
+          </div>
+          <div class="lesson-copy">
+            <h3>LC 谐振与滤波<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></h3>
+            <p>电感与电容如何交换能量？<span>LC 电路怎样减小纹波？</span></p>
+          </div>
+        </a>
+        <a class="lesson feedback" href="lessons/004-feedback-stability.html">
+          <div class="cover">
+            <span>第 04 课</span>
+            <svg class="graph" viewBox="0 0 260 112" aria-hidden="true">
+              <path class="second" d="M11 98H42V47H249"/>
+              <path d="M11 98H42C55 98 56 10 79 10S104 72 124 72S149 33 166 33S188 55 205 55S220 43 234 43Q242 43 249 47"/>
+              <circle cx="79" cy="10" r="4"/>
+              <circle cx="124" cy="72" r="3.5"/>
+            </svg>
+          </div>
+          <div class="lesson-copy">
+            <h3>闭环与母线稳定性<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></h3>
+            <p>调整 PI 参数或采样延迟后，<span>母线电压为什么可能振荡？</span></p>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="lab" id="theory">
+      <div class="labhead">
+        <h2><span class="tag">第二卷</span>核心理论知识</h2>
+        <span class="range">第 31～75 课<span>规划中</span></span>
+      </div>
+      <p class="summary">规划 45 课，可与第一卷并行。选择阶段查看大纲。</p>
+      <div class="phases">
+        <a href="lessons/preface.html#phase1"><span>第 31～38 课 · 8 课</span>电路理论与数学建模</a>
+        <a href="lessons/preface.html#phase2"><span>第 39～45 课 · 7 课</span>信号与系统</a>
+        <a href="lessons/preface.html#phase3"><span>第 46～52 课 · 7 课</span>开关电源原理与动态建模</a>
+        <a href="lessons/preface.html#phase4"><span>第 53～61 课 · 9 课</span>自动控制理论</a>
+        <a href="lessons/preface.html#phase5"><span>第 62～68 课 · 7 课</span>数字信号处理与数字控制</a>
+        <a href="lessons/preface.html#phase6"><span>第 69～75 课 · 7 课</span>电力电子与供电系统</a>
+      </div>
+    </section>
+
+    <section class="lab" id="advanced">
+      <div class="labhead">
+        <h2><span class="tag">第三卷</span>工程进阶知识</h2>
+        <span class="range">第 76 课起</span>
+      </div>
+      <a class="lesson roadmap" href="lessons/076-digital-power-roadmap.html">
+        <div class="cover">
+          <span>第 76 课</span>
+          <svg class="graph" viewBox="0 0 260 112" aria-hidden="true">
+            <path class="wire" d="M94 56H136V16H191M136 56V96H191M136 56H191"/>
+            <rect x="28" y="31" width="66" height="50" rx="7"/>
+            <path d="M40 56h10l7-14 9 28 7-14h10"/>
+            <rect x="191" y="4" width="42" height="24" rx="4"/>
+            <rect x="191" y="44" width="42" height="24" rx="4"/>
+            <rect x="191" y="84" width="42" height="24" rx="4"/>
+          </svg>
+        </div>
+        <div class="lesson-copy">
+          <h3><span>数字电源软件工程师的<wbr>完整知识地图</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></h3>
+          <p>以新能源汽车充电桩供电为例，回顾核心理论，梳理从功率器件到工程验证的八个专题。</p>
+        </div>
+      </a>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap row">
+      <a href="lessons/preface.html">课程导读</a>
+      <a href="lessons/000-learning-roadmap.html">学习资源</a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
+  <script>
+    const tabs = [...document.querySelectorAll('.tabs a')];
+    const volumes = tabs.map(link => document.querySelector(link.hash));
+    function updateTabs() {
+      const atBottom = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      let current = 0;
+      volumes.forEach((section, i) => {
+        if (section.getBoundingClientRect().top <= 105) current = i;
+      });
+      // 大屏下，第二卷和第三卷可能同时在页尾完整显示。
+      if (atBottom) {
+        const target = tabs.findIndex(link => link.hash === location.hash);
+        if (target >= 0 && volumes[target].getBoundingClientRect().top >= 60) {
+          current = target;
+        } else if (window.scrollY > 0) {
+          current = tabs.length - 1;
+        }
+      }
+      tabs.forEach((link, i) => {
+        const active = i === current;
+        link.classList.toggle('active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    addEventListener('scroll', updateTabs, {passive: true});
+    addEventListener('resize', updateTabs);
+    addEventListener('hashchange', updateTabs);
+    updateTabs();
+  </script>
+</body>
+</html>

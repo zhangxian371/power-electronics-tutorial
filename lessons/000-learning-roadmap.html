@@ -1,20 +1,11 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 0 课 · 学习路线与阅读指南</title><link rel="stylesheet" href="../assets/style.css">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>学习资源 · 电力电子课程</title><link rel="stylesheet" href="../assets/style.css">
 <style>
 .tag{color:var(--accent);font-weight:700}.lead{font-size:1.12em}.note{border-left:3px solid var(--accent);padding:8px 14px;background:#8881}.steps{display:grid;gap:8px}.step{border:1px solid #8885;border-radius:9px;padding:12px}.arrow{text-align:center;opacity:.6;line-height:1}.book{margin:20px 0;border-bottom:1px solid #8884;padding-bottom:16px}.book h3{margin:0}.demo{border:1px solid #8885;border-radius:12px;padding:16px}.check label{display:block;margin:8px 0}.check input{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle;margin-right:8px}progress{width:100%;accent-color:var(--accent)}.tablewrap{overflow:auto}svg text{fill:currentColor;font-family:system-ui,sans-serif}nav a{margin-right:14px}
 .book{display:grid;grid-template-columns:clamp(90px,24vw,140px) minmax(0,1fr);gap:16px;align-items:start}.book-cover{display:block;text-decoration:none;min-width:0}.book-cover img{width:100%;height:auto;max-height:210px;object-fit:contain;display:block;border-radius:5px;background:white;box-shadow:0 2px 8px #0002}.cover-fallback{font-size:.8em;text-align:center;padding:12px 4px;border:1px solid #8885;border-radius:6px}.cover-fallback:not([hidden]){display:block}.book-copy p{margin:.5em 0}.book-meta{overflow-wrap:anywhere}@media(max-width:450px){.book{gap:12px}.book-copy h3{font-size:1.02em;line-height:1.45}.book-copy p{font-size:.93em}}</style></head><body>
-<nav><a href="../index.html">← 课程首页</a><a href="001-load-response.html">第一课 · Buck 与动态响应 →</a></nav>
-<p class="tag">LESSON 00 · 学习路线与阅读指南</p>
-<h1>软件工程师如何系统学习电力电子？</h1><p><b>新版课程导航：</b>第 1～30 课为工作问题与物理直觉，第 31～75 课为核心理论，第 76 课起为工程进阶。工作问题与理论可以并行学习。本页书单、实验及三个月阅读建议仍可按需参考，不是必修进度。详见<a href="preface.html">课程前言</a>。</p>
-<p class="lead">从电路原理出发，理解电能变换、反馈控制与真实电源系统；让过去的通信、C++、嵌入式经验成为跨层解决问题的优势。</p>
-<p>不必照搬大学电气工程专业的全部培养路线。以真实工程问题为起点，逐步建立知识链。比如并联电源为什么会均流失衡？母线电压为什么会振荡？MCU 又如何通过采样和 PWM 改变这些物理过程？</p>
-<div class="steps">
-<div class="step"><b>电路原理</b><br>电压、电流、电容、电感、能量储存</div><div class="arrow">↓</div>
-<div class="step"><b>电力电子技术</b><br>MOSFET、IGBT、Buck、Boost、PFC、LLC</div><div class="arrow">↓</div>
-<div class="step"><b>自动控制原理</b><br>正负反馈、PID、闭环、稳定性、振荡</div><div class="arrow">↓</div>
-<div class="step"><b>数字电源控制</b><br>ADC 采样、PWM、离散控制算法</div><div class="arrow">↓</div>
-<div class="step"><b>电源系统设计</b><br>母线稳定性、多模块均流、功率分配、保护机制</div>
-</div>
+<nav><a href="../index.html">← 课程首页</a><a href="preface.html">课程导读</a></nav>
+<h1>学习资源</h1>
+<p class="lead">按需查阅电力电子书单、仿真工具、工程资料和三个月阅读计划。</p>
 <h2>一、五本值得长期阅读的书</h2>
 <p>按知识依赖排列，不需要全部买回来。推荐主题不对应特定版次的精确章节编号，请以手中教材目录为准。</p>
 <div class="book"><a class="book-cover" href="https://xuanshu.hep.com.cn/front/book/findBookDetails?bookId=60f7238badb85dae6a2f4523" target="_blank" rel="noopener noreferrer" aria-label="查看电路（第6版）的出版信息"><img src="https://hepshow-image-formal.oss-cn-beijing.aliyuncs.com/bookCover/2026-11-2w/6af7b315e4b0e286aeaf3f7f.jpg" data-fallback="https://i-blog.csdnimg.cn/blog_migrate/892a8ca7e5c0790e699c13c2e0a39914.jpeg" alt="电路（第6版）封面" loading="lazy" referrerpolicy="no-referrer" width="140" height="200"><span class="cover-fallback" hidden>封面暂不可用<br>查看出版信息</span></a><div class="book-copy"><h3>1.《电路》（第 6 版）</h3><small>邱关源、罗先觉 · 难度 ★★☆☆☆</small><p>重点阅读实际电源的等效模型、戴维南定理、电容电感与储能、一阶和二阶电路。补足电气直觉；并联电源问题就与这些内容有关。</p><p class="book-meta"><small>ISBN 978-7-04-056553-9 · <a href="https://xuanshu.hep.com.cn/front/book/findBookDetails?bookId=60f7238badb85dae6a2f4523" target="_blank" rel="noopener noreferrer">出版社与目录 ↗</a></small></p></div></div>
@@ -25,7 +16,7 @@
 <h2>二、比起只读书，还可以做仿真</h2>
 <p><a href="https://www.falstad.com/circuit/" target="_blank" rel="noopener noreferrer">Falstad Circuit Simulator · 在线电路仿真</a> 可以观察电流方向、电容充放电、电感储能、电路振荡。不需要购买硬件。尝试搭建 RLC 电路，改变 R、L、C，观察阻尼变化。</p>
 <figure style="margin:20px 0"><a href="../assets/falstad-example.svg" target="_blank" rel="noopener noreferrer"><img src="../assets/falstad-example.svg" width="650" height="493" alt="Falstad 开关电源仿真截图：5V 输入、40kHz 驱动、电感电容滤波与电压电流波形" loading="lazy" style="display:block;width:100%;height:auto;border-radius:8px"></a><figcaption style="font-size:.9em;opacity:.8;margin-top:8px">图：Falstad 电路仿真示例（学习者提供的截图，点击查看大图）。可以直观观察开关驱动、电感与电容、输出纹波以及电压动态变化；图中参数仅用于该仿真实例。</figcaption></figure>
-<div class="demo"><h3>交互实验 · 系统振荡与阻尼</h3><p>标准二阶系统的单位阶跃响应，归一化固有角频率 ωₙ=1。拖动滑块改变阻尼比 ζ，观察系统如何接近目标电压。</p>
+<div class="demo" id="damping"><h3>交互实验 · 系统振荡与阻尼</h3><p>标准二阶系统的单位阶跃响应，归一化固有角频率 ωₙ=1。拖动滑块改变阻尼比 ζ，观察系统如何接近目标电压。</p>
 <label for="z">阻尼比 ζ：<output id="zout" for="z">0.15</output></label><input id="z" type="range" min="0" max="1.5" step=".05" value=".15">
 <svg viewBox="0 0 360 220" role="img" aria-label="随阻尼比变化的二阶系统阶跃响应"><g stroke="currentColor" opacity=".16"><path d="M40 25H345 M40 65H345 M40 105H345 M40 145H345 M40 185H345"/></g><path d="M40 25V185H345" stroke="currentColor" opacity=".55" fill="none"/><g font-size="11" text-anchor="end"><text x="34" y="29">2.0</text><text x="34" y="69">1.5</text><text x="34" y="109">1.0</text><text x="34" y="149">0.5</text><text x="34" y="189">0</text></g><path d="M40 105H345" stroke="#16866c" stroke-dasharray="5 4"/><text x="340" y="98" text-anchor="end" font-size="11">目标电压</text><path id="curve" stroke="#3478d4" stroke-width="2.4" fill="none" stroke-linejoin="round"/><g font-size="11"><text x="40" y="15">归一化电压</text><text x="40" y="200">0</text><text x="192" y="200" text-anchor="middle">10</text><text x="345" y="200" text-anchor="end">20</text><text x="345" y="215" text-anchor="end">归一化时间 ωₙt</text></g></svg>
 <p id="explain" aria-live="polite"></p><small>这是标准二阶系统的教学模型，不是实际母线的仿真。阻尼比与具体电路参数的关系取决于拓扑。</small></div>

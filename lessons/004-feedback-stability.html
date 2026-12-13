@@ -1,115 +1,299 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第四课 · 闭环控制与母线电压振荡</title><link rel="stylesheet" href="../assets/style.css">
-<style>
-body{max-width:900px}h1{margin-bottom:.4em}.lead{font-size:1.12em}.tag{color:var(--accent);font-weight:700}.steps,.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.steps a,.metric{border:1px solid #8885;border-radius:10px;padding:12px;text-decoration:none}.metric small{display:block}.metric strong{font-size:1.2em}.buttons{display:flex;gap:8px;flex-wrap:wrap}button{border:1px solid #8887;border-radius:8px;padding:7px 12px;cursor:pointer}button[aria-pressed=true]{background:var(--accent);color:white}.demo{border:1px solid #8885;border-radius:12px;padding:16px;margin:18px 0}.demo h3{margin-top:0}.note{border-left:3px solid var(--accent);padding:6px 12px;background:#8881}.warning{border-left-color:#c77718}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.9em}.green{color:#16866c}.blue{color:#3478d4}.orange{color:#c77718}.purple{color:#9570c6}label{display:block;margin-top:12px}svg text{fill:currentColor;font-family:system-ui,sans-serif}svg .axis{stroke:currentColor;opacity:.45;fill:none}svg .grid{stroke:currentColor;opacity:.2;stroke-dasharray:4 4}svg{display:block}details{border-top:1px solid #8884;padding:10px 0}nav a{margin-right:14px}.tablewrap{overflow:auto}pre{overflow:auto;background:#8881;padding:14px;border-radius:8px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.split{grid-template-columns:1fr}.demo{padding:10px}}
-</style></head><body>
-<nav><a href="../index.html">← 课程首页</a><a href="003-lc-frequency.html">← 第三课 · LC 谐振</a></nav>
-<p class="tag">LESSON 04 · 从物理系统走向控制理论</p>
-<h1>为什么闭环控制能够稳定母线电压，却也可能导致母线电压振荡？</h1>
-<p class="lead">反馈不是越快、越强就越好。控制器必须在正确的时刻，以合适的力度，向储能系统补充或移走能量。</p>
-<p>上一课讨论了 LC 的能量交换、谐振和频域特性。这一课仍然使用熟悉的双开关 Buck，把电感、电容、负载、采样和软件控制串起来。先建立物理直觉，再用数学模型验证，最后回到真实电源的调试问题。</p>
-<div class="steps"><a href="#intuition"><b>01 理解反馈</b><br><small>纠错、惯性、过冲</small></a><a href="#model"><b>02 理解系统</b><br><small>PI、延迟与稳定性</small></a><a href="#frequency"><b>03 理解频域</b><br><small>传递函数、波特图、裕度</small></a></div>
-<h2 id="intuition">第一层 · 为什么反馈能稳定电压？</h2>
-<p>母线电容电压由净电流决定。电感供给的电流比负载消耗的少，电容放电，电压就下降；反之则上升。</p>
-<div class="formula">C·du/dt = i<sub>L</sub> − i<sub>load</sub><br>L·di<sub>L</sub>/dt = D·V<sub>in</sub> − u − r·i<sub>L</sub></div>
-<p>这里 D 为平均占空比，r 为电感等效串联电阻。假设输出目标 12V、负载突然增大：电感电流来不及变化，电容先补电流，输出电压下降。控制器观察到正的电压误差，增加占空比或目标电流；电感电流逐渐上升，最终补上负载差额。这就是负反馈。</p>
-<svg viewBox="0 0 700 230" role="img" aria-label="母线电压负反馈与功率级"><defs><marker id="fbArrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#16866c"/></marker></defs><g stroke="#16866c" fill="#16866c" fill-opacity=".07"><circle cx="139" cy="73" r="20"/><rect x="195" y="40" width="132" height="66" rx="8"/><rect x="380" y="40" width="100" height="66" rx="8"/><rect x="533" y="40" width="145" height="66" rx="8"/></g><g stroke="#16866c" stroke-width="2" fill="none" marker-end="url(#fbArrow)"><path d="M25 73 H117"/><path d="M159 73 H193"/><path d="M327 73 H378"/><path d="M480 73 H531"/><path d="M605 106 V180 H139 V95"/><path d="M605 10 V38"/></g><g font-size="15" text-anchor="middle"><text x="65" y="58">Vref</text><text x="139" y="78">Σ</text><text x="109" y="68">+</text><text x="155" y="115">−</text><text x="177" y="60">e</text><text x="261" y="68">控制器 PI</text><text x="261" y="88">纠正误差</text><text x="430" y="78">PWM</text><text x="605" y="68">Buck 功率级</text><text x="605" y="88">L、C、负载</text><text x="605" y="8">负载扰动</text><text x="365" y="170">ADC 采样与反馈 Vout</text></g></svg>
-<p>注意：负反馈的“负”指的是误差的计算方向（目标减去实际），并不保证每一种频率上的纠错都是及时的。</p>
-<div class="demo"><h3>实验 1 · 为什么纠错太猛会来回振荡？</h3>
-<p>先用一个离散数学玩具模型理解反馈，暂时不考虑 LC。设偏差 x₀=1，目标为零，每一拍按比例修正：x[k+1]=x[k]−g·x[k]。也可以打开一拍延迟，此时使用上一拍偏差 x[k−1]，令初值 x[−1]=x[0]=1。</p>
-<label>纠错力度 g：<output id="gainToyOut"></output><input type="range" id="gainToy" min=".05" max="2.2" step=".05" value=".6"></label>
-<label><input type="checkbox" id="toyDelay"> 使用一拍之前的偏差</label>
-<div class="buttons"><button data-toy="0.6,0">温和纠错</button><button data-toy="1.6,0">交替收敛</button><button data-toy="2,0">等幅振荡</button><button data-toy="1.1,1">延迟导致发散</button></div>
-<svg id="toyPlot" viewBox="0 0 700 230" role="img" aria-label="离散反馈偏差随迭代变化"></svg>
-<div class="metrics"><div class="metric"><small>闭环判据</small><strong id="toyStatus"></strong></div><div class="metric"><small>特征根最大模</small><strong id="toyRoot"></strong></div></div>
-<p id="toyText" class="note"></p><small>无延迟时根为 1−g，稳定范围 0&lt;g&lt;2；一拍延迟时特征方程 λ²−λ+g=0，稳定范围缩为 0&lt;g&lt;1。这个模型只建立直觉，g 不是实际电源的 PI 参数。</small></div>
-<p>真实电源也有类似的问题，但更复杂：电感电流不会瞬间变化，电容仍然在充放电，ADC、数字滤波、任务调度和 PWM 更新都有延迟。电压已经开始恢复时，控制器可能还在依据旧误差继续加力；等发现过冲再反向修正，系统可能来回振荡。</p>
-<h2 id="model">第二层 · PI 控制器和真实功率级</h2>
-<h3>1. P 与 I 各自做了什么？</h3>
-<div class="formula">e(t)=V<sub>ref</sub>−u(t)<br>ΔD(t)=K<sub>p</sub>·e(t)+K<sub>i</sub>·∫e(t)dt</div>
-<p>P（比例）根据当前误差立即纠正；I（积分）累积过去的误差，持续改变控制量，直到稳态误差趋近零。比例增益过大、积分增益过大、反馈延迟过长，都可能破坏稳定性，但具体效果取决于被控对象及补偿结构。</p>
-<div class="demo"><h3>实验 2 · 看看 PI 的记忆</h3><p>设一段人为给定的误差波形：前 4ms 为 +1V，随后 4ms 为 −0.5V，最后 4ms 为零。它不是闭环仿真，只用于观察 P 与 I 的贡献。</p>
-<div class="split"><label>Kp：<output id="piPout"></output><input id="piP" type="range" min="0" max=".1" step=".005" value=".04"></label><label>Ki：<output id="piIout"></output><input id="piI" type="range" min="0" max="40" step="1" value="15"></label></div>
-<svg id="piError" viewBox="0 0 700 170" role="img" aria-label="给定的电压误差波形"></svg>
-<svg id="piPlot" viewBox="0 0 700 230" role="img" aria-label="比例项、积分项与合成控制量"></svg>
-<div class="legend"><span class="blue">━━ P 项</span><span class="orange">━━ I 项</span><span class="green">━━ 合成 ΔD</span></div>
-<p class="note">误差变成零以后，P 项立刻归零，而 I 项保留累积结果。正常运行时这有助于消除静差；但执行器饱和时继续积分可能产生积分饱和（Windup），因此工程中需要抗积分饱和机制。</p></div>
-<h3>2. 把功率级变成软件可以计算的模型</h3>
-<p>采用 48V → 12V 的同步 Buck，L=100μH、C=1000μF、电感等效串联电阻 r=50mΩ、并联电阻负载 R=2.4Ω，初始负载 5A。初始占空比 D₀=(12+r×5)/48。额外负载用恒流扰动 ΔI 表示；这并不意味着实际数据中心的全部负载都是恒流负载。</p>
-<div class="formula">L·d(Δi)/dt=48ΔD−Δu−rΔi<br>C·d(Δu)/dt=Δi−Δu/R−ΔI</div>
-<p>这里使用单电压 PI 直接调节占空比的平均、小信号模型，目的是让稳定性原因可计算。第二课中的双闭环结构还多一个电流控制器，不能直接套用下方单环参数。</p>
-<div class="demo"><h3>实验 3 · 同一 Buck，不同参数，完全不同的电压响应</h3><p>在第 2ms 突然增加负载。固定占空比作为对照，绿色曲线采用你选择的 PI 参数；紫色虚线为同一 PI、无额外延迟的对照。改变参数会重新计算动态方程，并同步更新下一节的波特图。</p>
-<div class="buttons" id="presets"><button data-preset="stable">稳定 PI</button><button data-preset="p">只有 P</button><button data-preset="edge">接近持续振荡</button><button data-preset="unstable">积分太强</button><button data-preset="delay">采样/执行延迟</button></div>
-<div class="split"><label>Kp（占空比/V）：<output id="kpOut"></output><input id="kp" type="range" min=".005" max=".06" step=".001" value=".02"></label><label>Ki（占空比/(V·s)）：<output id="kiOut"></output><input id="ki" type="range" min="0" max="80" step=".5" value="10"></label></div>
-<div class="split"><label>附加纯延迟：<output id="delayOut"></output><input id="delay" type="range" min="0" max="300" step="10" value="0"></label><label>额外负载电流：<output id="loadOut"></output><input id="load" type="range" min=".5" max="4" step=".5" value="2"></label></div>
-<div class="legend"><span class="orange">━━ 固定占空比</span><span class="green">━━ 当前 PI（含延迟）</span><span class="purple">┄ 同 PI 无额外延迟</span></div>
-<svg id="voltagePlot" viewBox="0 0 700 255" role="img" aria-label="母线电压随时间的闭环响应"></svg>
-<svg id="currentPlot" viewBox="0 0 700 225" role="img" aria-label="电感电流随时间的闭环响应"></svg>
-<svg id="dutyPlot" viewBox="0 0 700 190" role="img" aria-label="占空比随时间的闭环响应"></svg>
-<div class="metrics"><div class="metric"><small>当前 PI 最低电压</small><strong id="minV"></strong></div><div class="metric"><small>当前 PI 终点电压</small><strong id="endV"></strong></div><div class="metric"><small>无延迟理论 Ki 临界值</small><strong id="kiLimit"></strong></div></div>
-<p id="simStatus" class="note" aria-live="polite"></p><small>仿真步长 2μs，20ms 观察窗，采用中点积分与离散 PI；纯延迟以步长量化。忽略开关纹波、饱和、限流、量化、内环等。在 |Δu|&gt;2V、|Δi|&gt;5A 或占空比超出 0–1 时停止该曲线，避免把失稳小信号模型外推成真实硬件预测。参数仅用于教学。</small></div>
-<h3>3. 为什么积分增益有一个上限？</h3>
-<p>不考虑额外延迟时，令 s 为拉普拉斯变量，可由上述动态方程得到占空比到输出电压的传递函数 G(s)。控制器 C(s)=Kp+Ki/s。</p>
-<div class="formula">G(s)=48 / [LCs²+(L/R+rC)s+1+r/R]<br>1+C(s)G(s)=0</div>
-<p>将分母展开，闭环特征方程为：</p>
-<div class="formula">LCs³+(L/R+rC)s²+(1+r/R+48Kp)s+48Ki=0</div>
-<p>根据三阶 Routh–Hurwitz 稳定判据，在上述正参数且 Ki&gt;0 时，连续系统稳定需要：</p>
-<div class="formula">(L/R+rC)(1+r/R+48Kp) &gt; LC·48Ki</div>
-<p>当 Kp=0.02 时，Ki 的临界值约为 37.83 (占空比/(V·s))。Ki=10 满足条件；接近临界值时阻尼趋近零；Ki=70 超过上限，模型存在不稳定闭环极点。等号时有一对纯虚根，理想模型可持续振荡。Ki=0 时应直接采用二阶 P 控制模型，不能把积分器引入的零根误判为 P 控制不稳定。</p>
-<p class="note">这不是一条通用的 PI 调参公式，而是针对本课明确给出的 Buck 模型的判据。加入延迟、不同负载模型、电流内环或器件非理想因素后，必须重新分析。</p>
-<h2 id="frequency">第三层 · 为什么负反馈会在某些频率上变成“正反馈”？</h2>
-<h3>1. 延迟不只是时间问题，也是相位问题</h3>
-<p>对于频率 f 的正弦信号，延迟 τ 相当于相位滞后 360°×f×τ。100μs 对 50Hz 仅为 1.8°，对 1kHz 是 36°，对 5kHz 已经是 180°。因此同一段延迟，对快速控制环的影响大得多。</p>
-<div class="demo"><h3>实验 4 · 把时间延迟变成相位</h3>
-<div class="split"><label>信号频率：<output id="phaseFOut"></output><input id="phaseF" type="range" min="100" max="5000" step="100" value="1000"></label><label>延迟：<output id="phaseTOut"></output><input id="phaseT" type="range" min="0" max="300" step="10" value="100"></label></div>
-<svg id="phasePlot" viewBox="0 0 700 220" role="img" aria-label="原正弦波与延迟后的正弦波"></svg>
-<div class="legend"><span class="blue">━━ 当前信号</span><span class="orange">━━ 延迟后的信号</span></div>
-<div class="metrics"><div class="metric"><small>相位滞后（未折返）</small><strong id="phaseLag"></strong></div><div class="metric"><small>相对于周期的延迟</small><strong id="phaseFraction"></strong></div></div>
-<p>当整个环路累计相位滞后接近 180° 时，原本减去的反馈在这一频率上可能变成加强扰动的反馈。如果环路增益还足够大，振荡便可能无法衰减，甚至越来越大。</p></div>
-<h3>2. 波特图到底在看什么？</h3>
-<p>传递函数是系统输入与输出在拉普拉斯域的比值（零初始条件）；令 s=jω 后，就得到线性系统的正弦稳态频率响应。波特图用对数频率作为横轴，用 20log₁₀|H| 表示幅值增益，用角度表示相位。这里最需要关注的是<strong>环路增益</strong> T(s)=C(s)G(s)e<sup>−sτ</sup>，而非单独的输出低通曲线。</p>
-<div class="demo"><h3>实验 5 · 实时波特图与稳定裕度</h3>
-<p>此图与实验 3 共用 Kp、Ki 和延迟。点击预设或调整参数，可以对比时域振荡和频域变化。</p>
-<div class="buttons" id="bodePresets"><button data-preset="stable">稳定 PI</button><button data-preset="edge">临界附近</button><button data-preset="unstable">积分过强</button><button data-preset="delay">延迟增大</button></div>
-<p id="bodeParams"></p>
-<svg id="magPlot" viewBox="0 0 700 240" role="img" aria-label="环路增益幅频波特图"></svg>
-<svg id="anglePlot" viewBox="0 0 700 240" role="img" aria-label="环路增益相频波特图"></svg>
-<div class="legend"><span class="green">━━ 当前环路</span><span class="purple">┄ 无额外延迟</span></div>
-<div class="metrics"><div class="metric"><small>下降穿越 0dB 的频率</small><strong id="crossFreq"></strong></div><div class="metric"><small>该处相位裕度（局部）</small><strong id="phaseMargin"></strong></div><div class="metric"><small>首个 −180° 穿越处增益裕度</small><strong id="gainMargin"></strong></div></div>
-<p id="bodeStatus" class="note"></p><small>频率扫描范围 10Hz～10kHz，交点采用对数频率插值；相位不折返。若存在多个 0dB 或 −180° 穿越，仅看单个裕度不能断定闭环稳定性，需检查完整 Nyquist 曲线或闭环极点。这里显示首个下降穿越与首个 −180° 穿越作为教学指标。</small></div>
-<p>在常见的单穿越、适用常规裕度判据的系统里，相位裕度是 0dB 穿越处的相位距离 −180° 还有多少；增益裕度是在相位 −180° 时，环路增益距离 0dB 还有多少。裕度不足意味着对延迟、参数变化和扰动更敏感。常见设计会留出数十度相位裕度，但不存在适用于所有电源的固定合格数字。</p>
-<h2>第四层 · 回到实际母线与数字电源软件</h2>
-<h3>1. 为什么会采用电压外环、电流内环？</h3>
-<svg viewBox="0 0 700 220" role="img" aria-label="电压外环与电流内环"><defs><marker id="dualArrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#16866c"/></marker></defs><g stroke="#16866c" fill="#16866c" fill-opacity=".07"><rect x="10" y="35" width="145" height="60" rx="8"/><rect x="192" y="35" width="145" height="60" rx="8"/><rect x="374" y="35" width="118" height="60" rx="8"/><rect x="529" y="35" width="158" height="60" rx="8"/></g><g font-size="15" text-anchor="middle"><text x="82" y="60">电压外环 PI</text><text x="82" y="80">Vref − Vout</text><text x="264" y="60">电流内环 PI</text><text x="264" y="80">Iref − IL</text><text x="433" y="70">PWM</text><text x="608" y="70">半桥 + LC + R</text></g><g stroke="#16866c" stroke-width="2" fill="none" marker-end="url(#dualArrow)"><path d="M155 65 H190"/><path d="M337 65 H372"/><path d="M492 65 H527"/><path d="M600 95 V145 H264 V97"/><path d="M630 95 V190 H82 V97"/></g><g font-size="13"><text x="173" y="29" text-anchor="middle">Iref</text><text x="355" y="29" text-anchor="middle">D</text><text x="420" y="137">电流反馈</text><text x="340" y="182">电压反馈</text></g></svg>
-<p>内环较快，负责控制电感电流，使外环面对一个更容易控制的对象；外环较慢，根据母线电压误差调整目标电流。两者需要足够的带宽分离，并考虑电流限制和抗积分饱和。具体比例由拓扑、采样/PWM 频率、模型与工程验证决定，而不是简单地让两个 PI 都尽可能快。</p>
-<h3>2. 多个功率模块并联时，还有一种振荡来源</h3>
-<p>两个模块共用母线电容时，C·du/dt=i₁+i₂−i<sub>load</sub>。如果两个电压控制器都试图独立维持同一电压，微小的参考值、采样或阻抗差异可能造成电流分配偏差。在某些动态条件下，环路耦合还可能形成振荡。均流控制、下垂控制、主从协调是常见方案，但不能仅凭“一个电流大、另一个电流小”判定母线失稳原因。</p>
-<div class="demo"><h3>实验 6 · 母线电压与均流不是同一个问题</h3>
-<p>两个模块并联，假设 Cbus=5mF，负载 20A。改变两模块输出电流，观察总电流与电流差。这里把电流视为短时间内固定的输入，不模拟真实均流控制器。</p>
-<div class="split"><label>模块 A 电流：<output id="aOut"></output><input id="aCurrent" type="range" min="0" max="25" step=".5" value="10"></label><label>模块 B 电流：<output id="bOut"></output><input id="bCurrent" type="range" min="0" max="25" step=".5" value="10"></label></div>
-<svg viewBox="0 0 700 230" role="img" aria-label="两个模块并联供给直流母线"><defs><marker id="busArrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#16866c"/></marker></defs><g fill="#16866c" fill-opacity=".08" stroke="#16866c"><rect x="15" y="25" width="135" height="60" rx="8"/><rect x="15" y="135" width="135" height="60" rx="8"/><rect x="535" y="85" width="150" height="60" rx="8"/></g><g stroke="currentColor" stroke-width="2" fill="none"><path d="M150 55 H270 V115 H535 M150 165 H270 V115 M400 115 V154 M380 154 H420 M380 167 H420 M400 167 V213 M15 213 H685 M15 213 V195 M685 213 V145 M15 135 V85"/></g><g stroke="#16866c" stroke-width="3" fill="none" marker-end="url(#busArrow)"><path id="aArrow" d="M165 55 H240"/><path id="bArrow" d="M165 165 H240"/><path id="cArrow" d="M400 120 V145"/><path d="M450 115 H510"/></g><g font-size="15" text-anchor="middle"><text x="82" y="49">模块 A</text><text x="82" y="70" id="aSvg">10A</text><text x="82" y="159">模块 B</text><text x="82" y="180" id="bSvg">10A</text><text x="610" y="110">负载 20A</text><text x="610" y="130">消耗能量</text><text x="380" y="100">公共母线</text><text x="430" y="166">Cbus</text></g><circle cx="270" cy="115" r="4" fill="currentColor"/><circle cx="400" cy="115" r="4" fill="currentColor"/></svg>
-<div class="metrics"><div class="metric"><small>母线净电流</small><strong id="busNet"></strong></div><div class="metric"><small>模块电流差 A−B</small><strong id="busDiff"></strong></div><div class="metric"><small>0.1ms 电压变化</small><strong id="busDv"></strong></div></div><p id="busText" class="note"></p>
-<small>例如 A=15A、B=5A，母线净电流为零，瞬时电压可以不变，但均流已经严重偏离目标。若负载具有恒功率特性，i=P/u，增量电流斜率为 −P/u²，还可能减弱系统阻尼；需结合源/负载阻抗和控制环分析。</small></div>
-<h3>3. 从软件角度，检查什么？</h3>
-<div class="tablewrap"><table><thead><tr><th>观察对象</th><th>可能机制</th><th>验证思路（受控环境）</th></tr></thead><tbody>
-<tr><td>Vout、IL 与 Iref</td><td>PI 参数与功率级动态不匹配</td><td>对齐时间戳，观察电流是否滞后、电压振荡是否衰减</td></tr>
-<tr><td>ADC 触发、ISR、PWM 更新</td><td>延迟、抖动、遗漏更新</td><td>核对控制周期、采样相位与实际更新时刻</td></tr>
-<tr><td>PI 输出、积分量、限流标志</td><td>积分饱和、模式切换</td><td>检查限幅与抗饱和路径、切换是否无扰</td></tr>
-<tr><td>多个模块电流与母线电压</td><td>均流环耦合、负载负阻抗</td><td>区分总电流振荡与模块间差模振荡</td></tr>
-<tr><td>FFT 与频率响应</td><td>LC 固有振荡、环路、外部扰动</td><td>比较振荡频率与模型；不能只凭频率认定根因</td></tr>
-</tbody></table></div>
-<p>工程中还需要保护独立于软件调参：过压、过流、硬件关断、驱动互锁等都必须按产品安全设计执行。不要将本课示例参数用于真实高压母线。</p>
-<h2>自测</h2>
-<details><summary>1. 明明是负反馈，为什么仍然可能振荡？</summary><p>因为系统储能、控制器积分及采样执行延迟带来相位滞后。如果某个频率上环路反馈加强扰动而非抑制扰动，且环路增益足够大，闭环可能不稳定。</p></details>
-<details><summary>2. 100μs 延迟对 2kHz 信号产生多大相位滞后？</summary><p>360×2000×0.0001=72°。</p></details>
-<details><summary>3. P 项误差为零，I 项是否也必须为零？</summary><p>不需要。积分项储存了过去误差的累积结果，可以提供维持目标所需的非零控制量。</p></details>
-<details><summary>4. 本课 Kp=0.02、Ki=70、无额外延迟时，为什么电压会发散？</summary><p>Ki 超过本模型的连续稳定性上限约 37.83，闭环存在右半平面极点。现实系统还受限幅、保护等影响。</p></details>
-<details><summary>5. 两模块分别输出 15A、5A，负载 20A，母线电压一定抖动吗？</summary><p>不一定。瞬时总电流等于负载，净电容电流为零。均流偏差和母线电压振荡是不同的现象，二者可能通过控制环耦合。</p></details>
-<h2>本课小结</h2><p class="note">负反馈能消除偏差，但反馈的方向正确并不代表时机正确。理解功率级的动态、控制器增益和环路相位，才能让纠错动作真正稳定系统，而不是反复给振荡补充能量。</p>
-<p>下一课建议：电压外环与电流内环的分工、采样周期与数字 PI 的实现。</p><nav><a href="../index.html">返回课程首页</a><a href="003-lc-frequency.html">复习第三课</a></nav>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 04 课 · 闭环与母线稳定性 | 电力电子实验室</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23008069'/%3E%3Cpath d='M4 16h6l4-9 5 18 4-9h5' stroke='white' fill='none' stroke-width='2.4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/lab.css">
+  <link rel="stylesheet" href="../assets/catalog.css">
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <script src="../assets/theme.js"></script>
+  <script defer src="../assets/lesson.js"></script>
+</head>
+<body id="top">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="pulse" d="M2 12h5l3-8 4 16 3-8h5"/>
+      <path id="arrow" d="M4 12h16m-7-7 7 7-7 7"/>
+      <path id="back" d="M20 12H4m7-7-7 7 7 7"/>
+      <path id="flask" d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/>
+      <path id="list" d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>
+      <path id="quiz-icon" d="M9 5H5v17h14V5h-4M9 3h6v4H9zM9 14l2 2 4-5"/>
+      <path id="book" d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/>
+      <path id="down" d="m6 9 6 6 6-6"/>
+    </defs>
+  </svg>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="../index.html"><span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pulse"/></svg></span>电力电子实验室</a>
+      <div class="tools">
+        <div class="site-links">
+          <a href="../index.html">课程首页</a>
+          <a href="preface.html">课程导读</a>
+          <a href="000-learning-roadmap.html">学习资源</a>
+        </div>
+        <span class="sep"></span>
+        <a class="ct" href="003-lc-frequency.html" title="LC 谐振与滤波"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#back"/></svg>上一课</a>
+        <button id="theme" aria-label="切换深色模式" title="切换深色模式">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3A9.2 9.2 0 1 0 21 14Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero oscilloscope">
+    <div class="wrap">
+      <div class="intro">
+        <div class="kicker">
+          <svg class="icon" viewBox="0 0 36 16" aria-hidden="true"><path d="M1 13h6V3h8v10h7V3h8v10h5"/></svg>
+          第 04 课 <span></span> 从物理系统走向控制理论
+        </div>
+        <h1>闭环与母线稳定性</h1>
+        <p>为什么闭环控制能够稳定母线电压，<span>却也可能导致母线电压振荡？</span></p>
+        <div class="actions">
+          <a class="btn primary" href="#lab-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>动手实验</a>
+          <a class="btn" href="#quiz"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#quiz-icon"/></svg>课后自测</a>
+        </div>
+      </div>
+      <div class="instrument">
+        <svg class="trace" viewBox="0 0 720 220" aria-hidden="true">
+          <path d="M0 174H63C97 174 102 25 154 25S196 171 271 171S327 55 393 55S464 151 509 151S554 73 597 73S640 125 673 125S707 102 720 102"/>
+          <path class="reference" d="M0 174H63V102H720"/>
+        </svg>
+        <img src="../assets/oscilloscope.webp" width="1729" height="910" fetchpriority="high" alt="示波器显示阶跃信号及经过振荡后趋于稳定的响应曲线">
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap reader">
+    <nav class="outline" aria-label="本课目录">
+      <div class="outline-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#list"/></svg>本课目录</div>
+      <button id="outline-toggle" aria-expanded="false" aria-controls="outline-links">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#list"/></svg>本课目录 <span id="location-label"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#down"/></svg>
+      </button>
+      <div id="outline-links">
+          <a href="#intuition" aria-current="location"><span>01</span>反馈与稳压</a>
+          <a href="#lab-1" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>纠错与振荡</a>
+          <a href="#model"><span>02</span>PI 控制器与功率级</a>
+          <a href="#lab-2" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>PI 的记忆</a>
+          <a href="#lab-3" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>Buck 闭环响应</a>
+          <a href="#frequency"><span>03</span>频域与稳定性</a>
+          <a href="#lab-4" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>延迟与相位</a>
+          <a href="#lab-5" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>波特图与稳定裕度</a>
+          <a href="#system"><span>04</span>母线与数字电源软件</a>
+          <a href="#lab-6" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>母线电压与均流</a>
+          <a href="#quiz"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#quiz-icon"/></svg>课后自测</a>
+          <a href="#summary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#book"/></svg>本课小结</a>
+      </div>
+    </nav>
+
+    <main class="reading">
+      <h2 id="intuition"><span class="section-number">01</span>为什么反馈能稳定电压？</h2>
+      <p class="note">反馈不是越快、越强就越好。控制器必须在正确的时刻，以合适的力度，向储能系统补充或移走能量。</p>
+      <p>上一课讨论了 LC 的能量交换、谐振和频域特性。这一课仍然使用熟悉的双开关 Buck，把电感、电容、负载、采样和软件控制串起来。先建立物理直觉，再用数学模型验证，最后回到真实电源的调试问题。</p>
+      <p>母线电容电压由净电流决定。电感供给的电流比负载消耗的少，电容放电，电压就下降；反之则上升。</p>
+      <div class="formula">C·du/dt = i<sub>L</sub> − i<sub>load</sub><br>L·di<sub>L</sub>/dt = D·V<sub>in</sub> − u − r·i<sub>L</sub></div>
+      <p>这里 D 为平均占空比，r 为电感等效串联电阻。假设输出目标 12V、负载突然增大：电感电流来不及变化，电容先补电流，输出电压下降。控制器观察到正的电压误差，增加占空比或目标电流；电感电流逐渐上升，最终补上负载差额。这就是负反馈。</p>
+      <div class="plot schematic"><svg viewBox="0 -14 700 244" role="img" aria-label="母线电压负反馈与功率级"><defs><marker id="fbArrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="var(--green)"/></marker></defs><g stroke="var(--green)" fill="var(--green)" fill-opacity=".07"><circle cx="139" cy="73" r="20"/><rect x="195" y="40" width="132" height="66" rx="8"/><rect x="380" y="40" width="100" height="66" rx="8"/><rect x="533" y="40" width="145" height="66" rx="8"/></g><g stroke="var(--green)" stroke-width="2" fill="none" marker-end="url(#fbArrow)"><path d="M25 73 H117"/><path d="M159 73 H193"/><path d="M327 73 H378"/><path d="M480 73 H531"/><path d="M605 106 V180 H139 V95"/><path d="M605 10 V38"/></g><g font-size="15" text-anchor="middle"><text x="65" y="58">Vref</text><text x="139" y="78">Σ</text><text x="109" y="68">+</text><text x="155" y="115">−</text><text x="177" y="60">e</text><text x="261" y="68">控制器 PI</text><text x="261" y="88">纠正误差</text><text x="430" y="78">PWM</text><text x="605" y="68">Buck 功率级</text><text x="605" y="88">L、C、负载</text><text x="605" y="8">负载扰动</text><text x="365" y="170">ADC 采样与反馈 Vout</text></g></svg></div>
+      <p>注意：负反馈的“负”指的是误差的计算方向（目标减去实际），并不保证每一种频率上的纠错都是及时的。</p>
+      <div class="demo" id="lab-1">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 1</span>为什么纠错太猛会来回振荡？</h3>
+        <p>先用一个离散数学玩具模型理解反馈，暂时不考虑 LC。设偏差 x₀=1，目标为零，每一拍按比例修正：x[k+1]=x[k]−g·x[k]。也可以打开一拍延迟，此时使用上一拍偏差 x[k−1]，令初值 x[−1]=x[0]=1。</p>
+        <div class="slider">
+          <label for="gainToy">纠错力度 g</label>
+          <output id="gainToyOut" for="gainToy"></output>
+          <input type="range" id="gainToy" min=".05" max="2.2" step=".05" value=".6">
+        </div>
+        <label class="check-field"><input type="checkbox" id="toyDelay"> 使用一拍之前的偏差</label>
+        <div class="buttons"><button data-toy="0.6,0">温和纠错</button><button data-toy="1.6,0">交替收敛</button><button data-toy="2,0">等幅振荡</button><button data-toy="1.1,1">延迟导致发散</button></div>
+        <div class="plot chart"><svg id="toyPlot" viewBox="-16 -20 732 271" role="img" aria-label="离散反馈偏差随迭代变化"></svg></div>
+        <div class="metrics">
+          <div class="metric"><small>闭环判据</small><strong id="toyStatus"></strong></div>
+          <div class="metric"><small>特征根最大模</small><strong id="toyRoot"></strong></div>
+        </div>
+        <p id="toyText" class="note"></p><small>无延迟时根为 1−g，稳定范围 0&lt;g&lt;2；一拍延迟时特征方程 λ²−λ+g=0，稳定范围缩为 0&lt;g&lt;1。这个模型只建立直觉，g 不是实际电源的 PI 参数。</small>
+      </div>
+      <p>真实电源也有类似的问题，但更复杂：电感电流不会瞬间变化，电容仍然在充放电，ADC、数字滤波、任务调度和 PWM 更新都有延迟。电压已经开始恢复时，控制器可能还在依据旧误差继续加力；等发现过冲再反向修正，系统可能来回振荡。</p>
+      <h2 id="model"><span class="section-number">02</span>PI 控制器和真实功率级</h2>
+      <h3>1. P 与 I 各自做了什么？</h3>
+      <div class="formula">e(t)=V<sub>ref</sub>−u(t)<br>ΔD(t)=K<sub>p</sub>·e(t)+K<sub>i</sub>·∫e(t)dt</div>
+      <p>P（比例）根据当前误差立即纠正；I（积分）累积过去的误差，持续改变控制量，直到稳态误差趋近零。比例增益过大、积分增益过大、反馈延迟过长，都可能破坏稳定性，但具体效果取决于被控对象及补偿结构。</p>
+      <div class="demo" id="lab-2">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 2</span>看看 PI 的记忆</h3>
+        <p>设一段人为给定的误差波形：前 4ms 为 +1V，随后 4ms 为 −0.5V，最后 4ms 为零。它不是闭环仿真，只用于观察 P 与 I 的贡献。</p>
+        <div class="split">
+          <div class="slider">
+            <label for="piP">Kp</label>
+            <output id="piPout" for="piP"></output>
+            <input id="piP" type="range" min="0" max=".1" step=".005" value=".04">
+          </div>
+          <div class="slider">
+            <label for="piI">Ki</label>
+            <output id="piIout" for="piI"></output>
+            <input id="piI" type="range" min="0" max="40" step="1" value="15">
+          </div>
+        </div>
+        <div class="plot chart"><svg id="piError" viewBox="-16 -20 732 211" role="img" aria-label="给定的电压误差波形"></svg></div>
+        <div class="plot chart"><svg id="piPlot" viewBox="-16 -20 732 271" role="img" aria-label="比例项、积分项与合成控制量"></svg></div>
+        <div class="legend"><span class="blue">P 项</span><span class="orange">I 项</span><span class="green">合成 ΔD</span></div>
+        <p class="note">误差变成零以后，P 项立刻归零，而 I 项保留累积结果。正常运行时这有助于消除静差；但执行器饱和时继续积分可能产生积分饱和（Windup），因此工程中需要抗积分饱和机制。</p>
+      </div>
+      <h3>2. 把功率级变成软件可以计算的模型</h3>
+      <p>采用 48V → 12V 的同步 Buck，L=100μH、C=1000μF、电感等效串联电阻 r=50mΩ、并联电阻负载 R=2.4Ω，初始负载 5A。初始占空比 D₀=(12+r×5)/48。额外负载用恒流扰动 ΔI 表示；这并不意味着实际数据中心的全部负载都是恒流负载。</p>
+      <div class="formula">L·d(Δi)/dt=48ΔD−Δu−rΔi<br>C·d(Δu)/dt=Δi−Δu/R−ΔI</div>
+      <p>这里使用单电压 PI 直接调节占空比的平均、小信号模型，目的是让稳定性原因可计算。第二课中的双闭环结构还多一个电流控制器，不能直接套用下方单环参数。</p>
+      <div class="demo" id="lab-3">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 3</span>同一 Buck，不同参数，完全不同的电压响应</h3>
+        <p>在第 2ms 突然增加负载。固定占空比作为对照，绿色曲线采用你选择的 PI 参数；紫色虚线为同一 PI、无额外延迟的对照。改变参数会重新计算动态方程，并同步更新下一节的波特图。</p>
+        <div class="buttons" id="presets"><button data-preset="stable">稳定 PI</button><button data-preset="p">只有 P</button><button data-preset="edge">接近持续振荡</button><button data-preset="unstable">积分太强</button><button data-preset="delay">采样/执行延迟</button></div>
+        <div class="split">
+          <div class="slider">
+            <label for="kp">Kp（占空比/V）</label>
+            <output id="kpOut" for="kp"></output>
+            <input id="kp" type="range" min=".005" max=".06" step=".001" value=".02">
+          </div>
+          <div class="slider">
+            <label for="ki">Ki（占空比/(V·s)）</label>
+            <output id="kiOut" for="ki"></output>
+            <input id="ki" type="range" min="0" max="80" step=".5" value="10">
+          </div>
+        </div>
+        <div class="split">
+          <div class="slider">
+            <label for="delay">附加纯延迟</label>
+            <output id="delayOut" for="delay"></output>
+            <input id="delay" type="range" min="0" max="300" step="10" value="0">
+          </div>
+          <div class="slider">
+            <label for="load">额外负载电流</label>
+            <output id="loadOut" for="load"></output>
+            <input id="load" type="range" min=".5" max="4" step=".5" value="2">
+          </div>
+        </div>
+        <div class="legend"><span class="orange">固定占空比</span><span class="green">当前 PI（含延迟）</span><span class="purple dashed">同 PI 无额外延迟</span></div>
+        <div class="plot chart"><svg id="voltagePlot" viewBox="-16 -20 732 296" role="img" aria-label="母线电压随时间的闭环响应"></svg></div>
+        <div class="plot chart"><svg id="currentPlot" viewBox="-16 -20 732 266" role="img" aria-label="电感电流随时间的闭环响应"></svg></div>
+        <div class="plot chart"><svg id="dutyPlot" viewBox="-16 -20 732 231" role="img" aria-label="占空比随时间的闭环响应"></svg></div>
+        <div class="metrics">
+          <div class="metric"><small>当前 PI 最低电压</small><strong id="minV"></strong></div>
+          <div class="metric"><small>当前 PI 终点电压</small><strong id="endV"></strong></div>
+          <div class="metric"><small>无延迟理论 Ki 临界值</small><strong id="kiLimit"></strong></div>
+        </div>
+        <p id="simStatus" class="note" aria-live="polite"></p><small>仿真步长 2μs，20ms 观察窗，采用中点积分与离散 PI；纯延迟以步长量化。忽略开关纹波、饱和、限流、量化、内环等。在 |Δu|&gt;2V、|Δi|&gt;5A 或占空比超出 0–1 时停止该曲线，避免把失稳小信号模型外推成真实硬件预测。参数仅用于教学。</small>
+      </div>
+      <h3>3. 为什么积分增益有一个上限？</h3>
+      <p>不考虑额外延迟时，令 s 为拉普拉斯变量，可由上述动态方程得到占空比到输出电压的传递函数 G(s)。控制器 C(s)=Kp+Ki/s。</p>
+      <div class="formula">G(s)=48 / [LCs²+(L/R+rC)s+1+r/R]<br>1+C(s)G(s)=0</div>
+      <p>将分母展开，闭环特征方程为：</p>
+      <div class="formula">LCs³+(L/R+rC)s²<wbr>+(1+r/R+48Kp)s+48Ki=0</div>
+      <p>根据三阶 Routh–Hurwitz 稳定判据，在上述正参数且 Ki&gt;0 时，连续系统稳定需要：</p>
+      <div class="formula">(L/R+rC)(1+r/R+48Kp) &gt; LC·48Ki</div>
+      <p>当 Kp=0.02 时，Ki 的临界值约为 37.83 (占空比/(V·s))。Ki=10 满足条件；接近临界值时阻尼趋近零；Ki=70 超过上限，模型存在不稳定闭环极点。等号时有一对纯虚根，理想模型可持续振荡。Ki=0 时应直接采用二阶 P 控制模型，不能把积分器引入的零根误判为 P 控制不稳定。</p>
+      <p class="note">这不是一条通用的 PI 调参公式，而是针对本课明确给出的 Buck 模型的判据。加入延迟、不同负载模型、电流内环或器件非理想因素后，必须重新分析。</p>
+      <h2 id="frequency"><span class="section-number">03</span>为什么负反馈会在某些频率上变成“正反馈”？</h2>
+      <h3>1. 延迟不只是时间问题，也是相位问题</h3>
+      <p>对于频率 f 的正弦信号，延迟 τ 相当于相位滞后 360°×f×τ。100μs 对 50Hz 仅为 1.8°，对 1kHz 是 36°，对 5kHz 已经是 180°。因此同一段延迟，对快速控制环的影响大得多。</p>
+      <div class="demo" id="lab-4">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 4</span>把时间延迟变成相位</h3>
+        <div class="split">
+          <div class="slider">
+            <label for="phaseF">信号频率</label>
+            <output id="phaseFOut" for="phaseF"></output>
+            <input id="phaseF" type="range" min="100" max="5000" step="100" value="1000">
+          </div>
+          <div class="slider">
+            <label for="phaseT">延迟</label>
+            <output id="phaseTOut" for="phaseT"></output>
+            <input id="phaseT" type="range" min="0" max="300" step="10" value="100">
+          </div>
+        </div>
+        <div class="plot chart"><svg id="phasePlot" viewBox="-16 -20 732 261" role="img" aria-label="原正弦波与延迟后的正弦波"></svg></div>
+        <div class="legend"><span class="blue">当前信号</span><span class="orange">延迟后的信号</span></div>
+        <div class="metrics">
+          <div class="metric"><small>相位滞后（未折返）</small><strong id="phaseLag"></strong></div>
+          <div class="metric"><small>相对于周期的延迟</small><strong id="phaseFraction"></strong></div>
+        </div>
+        <p>当整个环路累计相位滞后接近 180° 时，原本减去的反馈在这一频率上可能变成加强扰动的反馈。如果环路增益还足够大，振荡便可能无法衰减，甚至越来越大。</p>
+      </div>
+      <h3>2. 波特图到底在看什么？</h3>
+      <p>传递函数是系统输入与输出在拉普拉斯域的比值（零初始条件）；令 s=jω 后，就得到线性系统的正弦稳态频率响应。波特图用对数频率作为横轴，用 20log₁₀|H| 表示幅值增益，用角度表示相位。这里最需要关注的是<strong>环路增益</strong> T(s)=C(s)G(s)e<sup>−sτ</sup>，而非单独的输出低通曲线。</p>
+      <div class="demo" id="lab-5">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 5</span>实时波特图与稳定裕度</h3>
+        <p>此图与实验 3 共用 Kp、Ki 和延迟。点击预设或调整参数，可以对比时域振荡和频域变化。</p>
+        <div class="buttons" id="bodePresets"><button data-preset="stable">稳定 PI</button><button data-preset="edge">临界附近</button><button data-preset="unstable">积分过强</button><button data-preset="delay">延迟增大</button></div>
+        <p id="bodeParams"></p>
+        <div class="plot chart"><svg id="magPlot" viewBox="-16 -20 732 281" role="img" aria-label="环路增益幅频波特图"></svg></div>
+        <div class="plot chart"><svg id="anglePlot" viewBox="-16 -20 732 281" role="img" aria-label="环路增益相频波特图"></svg></div>
+        <div class="legend"><span class="green">当前环路</span><span class="purple dashed">无额外延迟</span></div>
+        <div class="metrics">
+          <div class="metric"><small>下降穿越 0dB 的频率</small><strong id="crossFreq"></strong></div>
+          <div class="metric"><small>该处相位裕度（局部）</small><strong id="phaseMargin"></strong></div>
+          <div class="metric"><small>首个 −180° 穿越处增益裕度</small><strong id="gainMargin"></strong></div>
+        </div>
+        <p id="bodeStatus" class="note"></p><small>频率扫描范围 10Hz～10kHz，交点采用对数频率插值；相位不折返。若存在多个 0dB 或 −180° 穿越，仅看单个裕度不能断定闭环稳定性，需检查完整 Nyquist 曲线或闭环极点。这里显示首个下降穿越与首个 −180° 穿越作为教学指标。</small>
+      </div>
+      <p>在常见的单穿越、适用常规裕度判据的系统里，相位裕度是 0dB 穿越处的相位距离 −180° 还有多少；增益裕度是在相位 −180° 时，环路增益距离 0dB 还有多少。裕度不足意味着对延迟、参数变化和扰动更敏感。常见设计会留出数十度相位裕度，但不存在适用于所有电源的固定合格数字。</p>
+      <h2 id="system"><span class="section-number">04</span>回到实际母线与数字电源软件</h2>
+      <h3>1. 为什么会采用电压外环、电流内环？</h3>
+      <div class="plot schematic"><svg viewBox="0 0 700 220" role="img" aria-label="电压外环与电流内环"><defs><marker id="dualArrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="var(--green)"/></marker></defs><g stroke="var(--green)" fill="var(--green)" fill-opacity=".07"><rect x="10" y="35" width="145" height="60" rx="8"/><rect x="192" y="35" width="145" height="60" rx="8"/><rect x="374" y="35" width="118" height="60" rx="8"/><rect x="529" y="35" width="158" height="60" rx="8"/></g><g font-size="15" text-anchor="middle"><text x="82" y="60">电压外环 PI</text><text x="82" y="80">Vref − Vout</text><text x="264" y="60">电流内环 PI</text><text x="264" y="80">Iref − IL</text><text x="433" y="70">PWM</text><text x="608" y="70">半桥 + LC + R</text></g><g stroke="var(--green)" stroke-width="2" fill="none" marker-end="url(#dualArrow)"><path d="M155 65 H190"/><path d="M337 65 H372"/><path d="M492 65 H527"/><path d="M600 95 V145 H264 V97"/><path d="M630 95 V190 H82 V97"/></g><g font-size="13"><text x="173" y="29" text-anchor="middle">Iref</text><text x="355" y="29" text-anchor="middle">D</text><text x="420" y="137">电流反馈</text><text x="340" y="182">电压反馈</text></g></svg></div>
+      <p>内环较快，负责控制电感电流，使外环面对一个更容易控制的对象；外环较慢，根据母线电压误差调整目标电流。两者需要足够的带宽分离，并考虑电流限制和抗积分饱和。具体比例由拓扑、采样/PWM 频率、模型与工程验证决定，而不是简单地让两个 PI 都尽可能快。</p>
+      <h3>2. 多个功率模块并联时，还有一种振荡来源</h3>
+      <p>两个模块共用母线电容时，C·du/dt=i₁+i₂−i<sub>load</sub>。如果两个电压控制器都试图独立维持同一电压，微小的参考值、采样或阻抗差异可能造成电流分配偏差。在某些动态条件下，环路耦合还可能形成振荡。均流控制、下垂控制、主从协调是常见方案，但不能仅凭“一个电流大、另一个电流小”判定母线失稳原因。</p>
+      <div class="demo" id="lab-6">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 6</span>母线电压与均流不是同一个问题</h3>
+        <p>两个模块并联，假设 Cbus=5mF，负载 20A。改变两模块输出电流，观察总电流与电流差。这里把电流视为短时间内固定的输入，不模拟真实均流控制器。</p>
+        <div class="split">
+          <div class="slider">
+            <label for="aCurrent">模块 A 电流</label>
+            <output id="aOut" for="aCurrent"></output>
+            <input id="aCurrent" type="range" min="0" max="25" step=".5" value="10">
+          </div>
+          <div class="slider">
+            <label for="bCurrent">模块 B 电流</label>
+            <output id="bOut" for="bCurrent"></output>
+            <input id="bCurrent" type="range" min="0" max="25" step=".5" value="10">
+          </div>
+        </div>
+        <div class="plot schematic"><svg viewBox="0 0 700 230" role="img" aria-label="两个模块并联供给直流母线"><defs><marker id="busArrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="var(--green)"/></marker></defs><g fill="var(--green)" fill-opacity=".08" stroke="var(--green)"><rect x="15" y="25" width="135" height="60" rx="8"/><rect x="15" y="135" width="135" height="60" rx="8"/><rect x="535" y="85" width="150" height="60" rx="8"/></g><g stroke="currentColor" stroke-width="2" fill="none"><path d="M150 55 H270 V115 H535 M150 165 H270 V115 M400 115 V154 M380 154 H420 M380 167 H420 M400 167 V213 M15 213 H685 M15 213 V195 M685 213 V145 M15 135 V85"/></g><g stroke="var(--green)" stroke-width="3" fill="none" marker-end="url(#busArrow)"><path id="aArrow" d="M165 55 H240"/><path id="bArrow" d="M165 165 H240"/><path id="cArrow" d="M400 120 V145"/><path d="M450 115 H510"/></g><g font-size="15" text-anchor="middle"><text x="82" y="49">模块 A</text><text x="82" y="70" id="aSvg">10A</text><text x="82" y="159">模块 B</text><text x="82" y="180" id="bSvg">10A</text><text x="610" y="110">负载 20A</text><text x="610" y="130">消耗能量</text><text x="380" y="100">公共母线</text><text x="453" y="166">Cbus</text></g><circle cx="270" cy="115" r="4" fill="currentColor"/><circle cx="400" cy="115" r="4" fill="currentColor"/></svg></div>
+        <div class="metrics">
+          <div class="metric"><small>母线净电流</small><strong id="busNet"></strong></div>
+          <div class="metric"><small>模块电流差 A−B</small><strong id="busDiff"></strong></div>
+          <div class="metric"><small>0.1ms 电压变化</small><strong id="busDv"></strong></div>
+        </div>
+        <p id="busText" class="note"></p>
+        <small>例如 A=15A、B=5A，母线净电流为零，瞬时电压可以不变，但均流已经严重偏离目标。若负载具有恒功率特性，i=P/u，增量电流斜率为 −P/u²，还可能减弱系统阻尼；需结合源/负载阻抗和控制环分析。</small>
+      </div>
+      <h3>3. 从软件角度，检查什么？</h3>
+      <div class="tablewrap"><table><thead><tr><th>观察对象</th><th>可能机制</th><th>验证思路（受控环境）</th></tr></thead><tbody>
+        <tr><td>Vout、IL 与 Iref</td><td>PI 参数与功率级动态不匹配</td><td>对齐时间戳，观察电流是否滞后、电压振荡是否衰减</td></tr>
+        <tr><td>ADC 触发、ISR、PWM 更新</td><td>延迟、抖动、遗漏更新</td><td>核对控制周期、采样相位与实际更新时刻</td></tr>
+        <tr><td>PI 输出、积分量、限流标志</td><td>积分饱和、模式切换</td><td>检查限幅与抗饱和路径、切换是否无扰</td></tr>
+        <tr><td>多个模块电流与母线电压</td><td>均流环耦合、负载负阻抗</td><td>区分总电流振荡与模块间差模振荡</td></tr>
+        <tr><td>FFT 与频率响应</td><td>LC 固有振荡、环路、外部扰动</td><td>比较振荡频率与模型；不能只凭频率认定根因</td></tr>
+        </tbody></table></div>
+      <p>工程中还需要保护独立于软件调参：过压、过流、硬件关断、驱动互锁等都必须按产品安全设计执行。不要将本课示例参数用于真实高压母线。</p>
+      <h2 id="quiz"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#quiz-icon"/></svg>课后自测</h2>
+      <details><summary>1. 明明是负反馈，为什么仍然可能振荡？</summary><p>因为系统储能、控制器积分及采样执行延迟带来相位滞后。如果某个频率上环路反馈加强扰动而非抑制扰动，且环路增益足够大，闭环可能不稳定。</p></details>
+      <details><summary>2. 100μs 延迟对 2kHz 信号产生多大相位滞后？</summary><p>360×2000×0.0001=72°。</p></details>
+      <details><summary>3. P 项误差为零，I 项是否也必须为零？</summary><p>不需要。积分项储存了过去误差的累积结果，可以提供维持目标所需的非零控制量。</p></details>
+      <details><summary>4. 本课 Kp=0.02、Ki=70、无额外延迟时，为什么电压会发散？</summary><p>Ki 超过本模型的连续稳定性上限约 37.83，闭环存在右半平面极点。现实系统还受限幅、保护等影响。</p></details>
+      <details><summary>5. 两模块分别输出 15A、5A，负载 20A，母线电压一定抖动吗？</summary><p>不一定。瞬时总电流等于负载，净电容电流为零。均流偏差和母线电压振荡是不同的现象，二者可能通过控制环耦合。</p></details>
+      <h2 id="summary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#book"/></svg>本课小结</h2>
+      <p class="note">负反馈能消除偏差，但反馈的方向正确并不代表时机正确。理解功率级的动态、控制器增益和环路相位，才能让纠错动作真正稳定系统，而不是反复给振荡补充能量。</p>
+      <p>下一课建议：电压外环与电流内环的分工、采样周期与数字 PI 的实现。</p>
+    </main>
+  </div>
+  <footer>
+    <div class="wrap row">
+      <a href="../index.html">返回首页</a>
+      <a class="ct" href="003-lc-frequency.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#back"/></svg>第 3 课<span> · LC 谐振与滤波</span></a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
 <script>
 "use strict";
-const $=id=>document.getElementById(id),tau=2*Math.PI,co={blue:"#3478d4",green:"#16866c",orange:"#c77718",purple:"#9570c6"};
+const $=id=>document.getElementById(id),tau=2*Math.PI,co={blue:"var(--blue)",green:"var(--green)",orange:"var(--orange)",purple:"var(--purple)"};
 const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const line=(d,c,w=2.5,extra="")=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linejoin="round" stroke-linecap="round" '+extra+'/>';
 const label=(x,y,s,a="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" font-size="12">'+s+'</text>';
@@ -118,8 +302,8 @@ function plot(id,{h=220,xmin=0,xmax=1,ymin=-1,ymax=1,xticks=[],yticks=[],xunit="
  const X=x=>60+(x-xmin)/(xmax-xmin)*600,Y=y=>18+(ymax-y)/(ymax-ymin)*(h-50);
  let s='<path class="axis" d="M60 18 V'+(h-32)+' H660"/><defs><clipPath id="clip-'+id+'"><rect x="60" y="18" width="600" height="'+(h-50)+'"/></clipPath></defs>';
  for(const [v,t] of yticks)s+='<path class="grid" d="M60 '+Y(v)+' H660"/>'+label(54,Y(v)+4,t,"end");
- for(const [v,t] of xticks)s+='<path class="grid" d="M'+X(v)+' 18 V'+(h-32)+'"/>'+label(X(v),h-14,t);
- s+=label(5,12,yunit,"start")+label(695,h-3,xunit,"end")+'<g clip-path="url(#clip-'+id+')">';
+ for(const [v,t] of xticks)s+='<path class="grid" d="M'+X(v)+' 18 V'+(h-32)+'"/>'+label(X(v),h-10,t,v===xmin?"start":"middle");
+ s+=label(60,4,yunit,"start")+label(695,h+13,xunit,"end")+'<g clip-path="url(#clip-'+id+')">';
  for(const v of horizontal)s+=line("M60 "+Y(v)+" H660","currentColor",1,'stroke-dasharray="5 5" opacity=".6"');
  for(const v of vertical)s+=line("M"+X(v)+" 18 V"+(h-32),"currentColor",1,'stroke-dasharray="5 5" opacity=".6"');
  for(const p of series){s+=line(path(p.data,X,Y),p.c,p.w||2.5,p.dash?'stroke-dasharray="5 4" opacity=".8"':"");if(p.points)for(const q of p.data)s+='<circle cx="'+X(q[0])+'" cy="'+Y(q[1])+'" r="3.2" fill="'+p.c+'"/>'}
@@ -127,7 +311,12 @@ function plot(id,{h=220,xmin=0,xmax=1,ymin=-1,ymax=1,xticks=[],yticks=[],xunit="
  $(id).innerHTML=s+"</g>";
 }
 function ticks(lo,hi,n=4,d=2){return seq(n+1,j=>{const v=lo+(hi-lo)*j/n;return[v,v.toFixed(d)]})}
-function toy(){const g=+$("gainToy").value,delay=$("toyDelay").checked;let prev=1,x=1,data=[[0,1]];for(let k=0;k<20;k++){const next=x-g*(delay?prev:x);prev=x;x=next;data.push([k+1,x])}const rho=delay?(g<=.25?(1+Math.sqrt(1-4*g))/2:Math.sqrt(g)):Math.abs(1-g),b=Math.max(1.2,...data.map(p=>Math.abs(p[1])))*1.08;$("gainToyOut").textContent=g.toFixed(2);$("toyRoot").textContent=rho.toFixed(3);$("toyStatus").textContent=Math.abs(rho-1)<1e-9?"临界 / 等幅":rho<1?"收敛":"发散";$("toyText").textContent=delay?"使用旧误差后，稳定范围缩小。即使无延迟模型可收敛，同一纠错力度也可能使延迟模型发散。":"无延迟时，0<g<1 单调收敛，1<g<2 交替收敛，g=2 等幅振荡，g>2 发散。";plot("toyPlot",{h:230,xmax:20,ymin:-b,ymax:b,xticks:seq(5,j=>[j*5,String(j*5)]),yticks:ticks(-b,b,4,1),horizontal:[0],xunit:"迭代次数",yunit:"偏差",series:[{data,c:co.green,points:true}]})}
+function toy(){const g=+$("gainToy").value,delay=$("toyDelay").checked;
+ document.querySelectorAll("[data-toy]").forEach(button => {
+   const [gain, lag] = button.dataset.toy.split(",").map(Number);
+   button.setAttribute("aria-pressed", gain === g && Boolean(lag) === delay);
+ });
+ let prev=1,x=1,data=[[0,1]];for(let k=0;k<20;k++){const next=x-g*(delay?prev:x);prev=x;x=next;data.push([k+1,x])}const rho=delay?(g<=.25?(1+Math.sqrt(1-4*g))/2:Math.sqrt(g)):Math.abs(1-g),b=Math.max(1.2,...data.map(p=>Math.abs(p[1])))*1.08;$("gainToyOut").textContent=g.toFixed(2);$("toyRoot").textContent=rho.toFixed(3);$("toyStatus").textContent=Math.abs(rho-1)<1e-9?"临界 / 等幅":rho<1?"收敛":"发散";$("toyText").textContent=delay?"使用旧误差后，稳定范围缩小。即使无延迟模型可收敛，同一纠错力度也可能使延迟模型发散。":"无延迟时，0<g<1 单调收敛，1<g<2 交替收敛，g=2 等幅振荡，g>2 发散。";plot("toyPlot",{h:230,xmax:20,ymin:-b,ymax:b,xticks:seq(5,j=>[j*5,String(j*5)]),yticks:ticks(-b,b,4,1),horizontal:[0],xunit:"迭代次数",yunit:"偏差",series:[{data,c:co.green,points:true}]})}
 $("gainToy").oninput=$("toyDelay").onchange=toy;document.querySelectorAll("[data-toy]").forEach(b=>b.onclick=()=>{const [g,d]=b.dataset.toy.split(",");$("gainToy").value=g;$("toyDelay").checked=d==="1";toy()});toy();
 function pi(){const kp=+$("piP").value,ki=+$("piI").value;$("piPout").textContent=kp.toFixed(3);$("piIout").textContent=ki.toFixed(0);const a=[],b=[],c=[];for(let j=0;j<=240;j++){let t=j*.05,e=t<4?1:t<8?-.5:0,z=(Math.min(t,4)-.5*Math.max(0,Math.min(t-4,4)))*.001;a.push([t,kp*e]);b.push([t,ki*z]);c.push([t,kp*e+ki*z])}const lo=Math.min(-.02,...a.map(p=>p[1]),...b.map(p=>p[1]),...c.map(p=>p[1]))-.01,hi=Math.max(.02,...a.map(p=>p[1]),...b.map(p=>p[1]),...c.map(p=>p[1]))+.01,xt=[[0,"0"],[4,"4"],[8,"8"],[12,"12"]];plot("piError",{h:170,xmax:12,ymin:-.8,ymax:1.2,xticks:xt,yticks:[[-.5,"−0.5"],[0,"0"],[1,"1"]],xunit:"ms",yunit:"误差/V",horizontal:[0],series:[{data:[[0,1],[4,1],[4,-.5],[8,-.5],[8,0],[12,0]],c:co.purple}]});plot("piPlot",{h:230,xmax:12,ymin:lo,ymax:hi,xticks:xt,yticks:ticks(lo,hi,4,2),xunit:"ms",yunit:"ΔD",horizontal:[0],series:[{data:a,c:co.blue},{data:b,c:co.orange},{data:c,c:co.green}]})}
 $("piP").oninput=$("piI").oninput=pi;pi();
@@ -137,6 +326,11 @@ function settings(){return{kp:+$("kp").value,ki:+$("ki").value,delay:+$("delay")
 const limit=kp=>(L/R+r*C)*(1+r/R+V*kp)/(L*C*V);
 function simGraph(id,key,h,arr,target,unit){const values=arr.flatMap(o=>o.result.a.map(p=>p[key])),mn=Math.min(...values,target),mx=Math.max(...values,target),pad=Math.max((mx-mn)*.12,key==="v"?.12:key==="i"?.25:.004);const lo=mn-pad,hi=mx+pad;plot(id,{h,xmax:20,ymin:lo,ymax:hi,xticks:seq(5,j=>[5*j,String(5*j)]),yticks:ticks(lo,hi,4,key==="d"?3:1),xunit:"ms",yunit:unit,horizontal:[target],vertical:[2],series:arr.map(o=>({data:o.result.a.map(p=>[p.t,p[key]]),c:o.c,dash:o.dash}))})}
 function sim(){const {kp,ki,delay,load}=settings(),a=simulate(0,0,0,load),b=simulate(kp,ki,delay,load),c=simulate(kp,ki,0,load),lim=limit(kp),end=b.a[b.a.length-1];$("kpOut").textContent=kp.toFixed(3);$("kiOut").textContent=ki.toFixed(1);$("delayOut").textContent=Math.round(delay*1e6)+" μs";$("loadOut").textContent=load.toFixed(1)+" A";$("kiLimit").textContent=lim.toFixed(2);
+ document.querySelectorAll("[data-preset]").forEach(button => {
+   const [p, i, lag] = presets[button.dataset.preset];
+   const active = kp === p && ki === i && Math.round(delay * 1e6) === lag;
+   button.setAttribute("aria-pressed", active);
+ });
  const arr=[{result:a,c:co.orange},{result:c,c:co.purple,dash:true},{result:b,c:co.green}];simGraph("voltagePlot","v",255,arr,12,"Vout/V");simGraph("currentPlot","i",225,arr,5,"IL/A");simGraph("dutyPlot","d",190,arr,D0,"占空比");
  $("minV").textContent=Math.min(...b.a.map(p=>p.v)).toFixed(3)+" V";$("endV").textContent=end.v.toFixed(3)+" V @ "+end.t.toFixed(1)+"ms";$("simStatus").textContent=(ki===0?"无延迟 P 模型稳定，但有负载静差。":ki<lim?"无额外延迟的连续 PI 模型满足 Routh 判据。":"无额外延迟的连续 PI 模型已达或超过稳定性临界值。")+(delay?" 已加入额外反馈执行延迟，不能直接沿用无延迟判据。":"")+(b.stop?" 当前曲线在 "+end.t.toFixed(2)+"ms 超出模型有效范围而停止。":" 当前曲线显示 20ms 内的响应，有限观察窗不等于稳定性证明。");bode()}
 const presets={stable:[.02,10,0],p:[.02,0,0],edge:[.02,37.5,0],unstable:[.02,70,0],delay:[.02,10,150]};
@@ -153,4 +347,6 @@ function bode(){const {kp,ki,delay}=settings(),a=seq(901,j=>{const x=1+3*j/900;r
  $("crossFreq").textContent=p?(10**p.x).toFixed(1)+" Hz":"扫描内无";$("phaseMargin").textContent=p?(180+p.phase).toFixed(1)+"°":"不适用";$("gainMargin").textContent=g?(-g.mag).toFixed(1)+" dB":"扫描内无";$("bodeStatus").textContent="扫描范围内共 "+all.length+" 个 0dB 穿越。"+(all.length>1?"存在多穿越，不能把单个相位裕度作为稳定性结论。":p?"观察 0dB 穿越处与 −180° 的距离，并与时域曲线对照。":"没有检测到下降穿越，不能简单判断裕度。")}
 function bus(){const a=+$("aCurrent").value,b=+$("bCurrent").value,net=a+b-20,diff=a-b,dv=net*.0001/.005;$("aOut").textContent=a.toFixed(1)+" A";$("bOut").textContent=b.toFixed(1)+" A";$("aSvg").textContent=a.toFixed(1)+"A";$("bSvg").textContent=b.toFixed(1)+"A";$("aArrow").setAttribute("d",a?"M165 55 H240":"");$("bArrow").setAttribute("d",b?"M165 165 H240":"");$("cArrow").setAttribute("d",net>0?"M400 120 V145":net<0?"M400 145 V120":"");$("busNet").textContent=net.toFixed(1)+" A";$("busDiff").textContent=diff.toFixed(1)+" A";$("busDv").textContent=dv.toFixed(3)+" V";$("busText").textContent=(net===0?"母线净电流为零，短时间电压不变。":net>0?"总电流大于负载，母线充电。":"总电流小于负载，母线放电。")+(diff===0?" 两模块电流相等。":" 两模块电流不相等，需另行评估均流。")}
 $("aCurrent").oninput=$("bCurrent").oninput=bus;bus();sim();
-</script></body></html>
+</script>
+</body>
+</html>

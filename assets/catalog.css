@@ -1,0 +1,380 @@
+/* 首页与第二课复用基础布局和主题切换，配色仅在首页生效。 */
+:root {
+  --bg: #f6f8f9;
+  --ink: #102322;
+  --text: #364b51;
+  --muted: #5d7074;
+  --border: #dee6e7;
+  --accent: #00785f;
+  --highlight: #008971;
+  --soft: #e0f4ed;
+  --hero: radial-gradient(ellipse at 74% 70%, #d6f2e7 0%, transparent 47%),
+          linear-gradient(107deg, #f9fcfb 5%, #ebf8f4 82%, #f5fbf9);
+  --grid: #5eaa9330;
+  --cross: #529a885c;
+  --leader: #187b69;
+  --shadow: 0 2px 5px #15353605, 0 6px 18px #15353603;
+}
+
+:root.dark {
+  --bg: #101919;
+  --paper: #172423;
+  --ink: #f1f8f7;
+  --text: #bcd1ce;
+  --muted: #a0b7b4;
+  --border: #2c3e3d;
+  --accent: #5ce0c0;
+  --highlight: #6ae7c1;
+  --soft: #193e35;
+  --hero: radial-gradient(ellipse at 74% 62%, #225747 0%, transparent 54%),
+          linear-gradient(107deg, #121f1f, #162e2b);
+  --grid: #79baa631;
+  --cross: #7aa99c8c;
+  --leader: #92e5d3;
+  --nav: #172423f5;
+}
+
+.wrap { width: min(1200px, 88%); }
+header > .row { height: 72px; }
+.mark {
+  background: #00816b;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.site-links { display: flex; gap: 35px; }
+.site-links a[aria-current] { color: var(--accent); font-weight: 650; }
+.tools { gap: 26px; font-size: 15px; }
+.github { font: 600 15px Arial, sans-serif; }
+.tools .icon { width: 20px; }
+#theme { width: 38px; height: 38px; margin-left: -10px; }
+
+/* 封面 */
+.hero .wrap { z-index: 1; justify-content: space-between; padding: 0; min-height: 0; }
+.hero::after, .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 17%, #0007 44%, #000 73%, #0006);
+}
+.hero::after {
+  background-image: linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+                    linear-gradient(var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: center;
+  z-index: 0;
+}
+.hero::before {
+  background: linear-gradient(90deg, var(--cross) 1px, transparent 1px) center / 160px 160px,
+              linear-gradient(var(--cross) 1px, transparent 1px) center / 160px 160px;
+  mask-image: radial-gradient(circle, #000 4px, transparent 5px),
+              linear-gradient(90deg, transparent 25%, #000 60%);
+  mask-size: 160px 160px, 100% 100%;
+  mask-position: calc(50% - 80px) calc(50% - 80px), center;
+  mask-composite: intersect;
+}
+.hero .intro { padding-block: 52px 56px; }
+.kicker {
+  font: 700 13px/1.5 Arial, sans-serif;
+  letter-spacing: .16em;
+  gap: 11px;
+}
+.kicker .icon { width: 36px; height: 16px; stroke-width: 2.1; }
+h1 {
+  font-size: clamp(48px, 5.2vw, 72px);
+  letter-spacing: -.025em;
+  font-weight: 850;
+  margin: 14px 0 16px;
+  line-height: 1.2;
+}
+.intro p {
+  text-wrap: balance;
+  color: var(--text);
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.8;
+}
+.actions { gap: 14px; margin-top: 30px; }
+.actions .btn {
+  min-height: 50px;
+  gap: 10px;
+  padding-inline: 22px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+  box-shadow: 0 2px 4px #142f2707;
+  transition: background .16s, border-color .16s, transform .16s;
+}
+.actions .icon { width: 19px; height: 19px; }
+.actions .primary {
+  gap: 16px;
+  background: #007d67;
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 3px 6px #00745f22;
+}
+.actions .primary:hover { background: #006653; border-color: transparent; }
+.actions .btn:active { transform: translateY(1px); }
+
+.assembly {
+  position: relative;
+  width: 54%;
+  aspect-ratio: 640 / 400;
+  pointer-events: none;
+}
+.assembly img {
+  position: absolute;
+  width: 85%;
+  height: auto;
+  left: 8.59375%;
+  top: 16.25%;
+  filter: drop-shadow(2px 9px 6px #0a463025) drop-shadow(0 22px 20px #003c282b);
+}
+.annotations { position: absolute; inset: 0; width: 100%; }
+.leaders {
+  fill: none;
+  stroke: var(--leader);
+  stroke-width: 1.3;
+  filter: drop-shadow(0 0 1px #fff);
+}
+.annotations circle {
+  fill: #039778;
+  stroke: white;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 3px #062d29);
+}
+.annotations text { fill: var(--ink); font-weight: 550; font-size: 15px; }
+.annotations tspan { fill: var(--accent); font: 700 16px monospace; }
+
+/* 分卷导航 */
+.tabs { gap: 44px; }
+.tabs a { height: 64px; color: var(--text); font-weight: 600; }
+.syllabus { font-size: 15px; font-weight: 550; color: var(--text); gap: 6px; }
+.syllabus .icon { width: 17px; }
+
+main.wrap { padding-block: 34px 60px; }
+.lab {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+  margin: 0;
+}
+.lab + .lab { margin-top: 52px; }
+.labhead { padding: 0; margin-bottom: 21px; }
+.labhead h2 { gap: 13px; font-size: 25px; letter-spacing: -.01em; }
+.tag { font-size: 14px; border-radius: 6px; padding: 4px 10px; }
+.range, .summary { color: var(--muted); font-size: 14px; }
+.range span::before { content: "·"; margin: 0 10px; }
+.summary { margin: -10px 0 18px; text-wrap: balance; }
+
+/* 课程卡片 */
+.courses {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.lesson, .phases a {
+  display: block;
+  border-radius: 15px;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: box-shadow .2s, border-color .2s, transform .2s;
+}
+.lesson, .phases { --signal: #00876e; }
+.bridge { --signal: #2867c4; }
+.resonance { --signal: #7851c7; }
+.feedback { --signal: #ca6017; }
+.dark .lesson, .dark .phases { --signal: #5edabc; }
+.dark .bridge { --signal: #83b9ff; }
+.dark .resonance { --signal: #bb9bff; }
+.dark .feedback { --signal: #ffab63; }
+
+.cover {
+  color: var(--signal);
+  background-color: color-mix(in srgb, currentColor 8%, var(--paper));
+  background-image: radial-gradient(color-mix(in srgb, currentColor 18%, transparent) .8px, transparent .9px);
+  background-size: 14px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 18px 11px;
+}
+.cover span {
+  color: color-mix(in srgb, var(--signal) 80%, var(--ink));
+  align-self: start;
+  font-size: 13px;
+  line-height: 1.6;
+  font-weight: 650;
+  letter-spacing: .05em;
+}
+.graph {
+  width: 100%;
+  max-width: 260px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.65;
+}
+.graph .guide { stroke-width: 1; opacity: .42; stroke-dasharray: 3 4; }
+.graph .second { stroke-dasharray: 5 5; stroke-width: 2.1; opacity: .62; }
+.graph .wire { opacity: .68; }
+.graph .symbols { stroke-width: 2; }
+.graph circle { fill: currentColor; stroke: none; }
+.lesson-copy { padding: 18px 20px 21px; }
+.lesson h3 {
+  text-wrap: balance;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  line-height: 1.5;
+  font-size: clamp(18px, 1.45vw, 21px);
+  letter-spacing: -.012em;
+  font-weight: 700;
+}
+.lesson .icon { color: var(--muted); transition: transform .2s; }
+.courses p { display: flex; flex-wrap: wrap; }
+.lesson p { text-wrap: balance; margin-top: 8px; font-size: 15px; line-height: 1.75; color: var(--text); }
+.lesson:hover, .phases a:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--signal) 55%, var(--border));
+  box-shadow: 0 9px 24px #1535360d;
+  transform: translateY(-3px);
+}
+.lesson:hover .icon { color: var(--signal); transform: translateX(3px); }
+
+.phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+.phases a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  padding: 18px 22px;
+  font-size: 18px;
+  font-weight: 600;
+  border-radius: 12px;
+}
+.phases span { font-size: 13px; font-weight: 550; color: var(--accent); }
+.phases a::after { content: "↗"; grid-area: 1 / 2 / 3; color: var(--muted); }
+.roadmap { display: grid; grid-template-columns: calc((100% - 60px) / 4) 1fr; }
+.roadmap .lesson-copy { padding: 26px; align-self: center; }
+.roadmap .cover { justify-content: center; }
+.roadmap h3 { word-break: keep-all; overflow-wrap: anywhere; }
+footer { padding: 24px 0; }
+footer .row { justify-content: flex-start; gap: 28px; }
+footer a:last-child { margin-left: auto; }
+
+@media (max-width: 1200px) {
+  .wrap { width: 92%; }
+  .courses { gap: 15px; }
+  .lesson-copy { padding: 15px 16px 18px; }
+  .lesson p { font-size: 14px; }
+  .phases a { padding: 15px 17px; font-size: 16px; }
+  .intro p { font-size: 17px; }
+  .hero .intro { padding-block: 42px 48px; }
+  .annotations text { font-size: 17px; }
+}
+@media (min-width: 1021px) and (max-height: 840px) {
+  header > .row { height: 64px; }
+  .hero .intro { padding-block: 30px 34px; }
+  .assembly { margin-block: -19px; }
+  .tabs a { height: 56px; }
+  main.wrap { padding-top: 24px; }
+  .labhead { margin-bottom: 16px; }
+  .cover { padding-block: 11px 9px; }
+  .graph { max-height: clamp(78px, 11.4vh, 88px); }
+  .lesson-copy { padding-top: 13px; }
+}
+@media (max-width: 1020px) {
+  header > .row { height: 64px; }
+  .brand { font-size: 18px; gap: 9px; }
+  .tools, .site-links { gap: 22px; font-size: 14px; }
+  .hero .intro { width: 46%; }
+  .intro p { font-size: 16px; }
+  .intro br { display: none; }
+  .kicker { font-size: 12px; }
+  h1 { margin: 12px 0; }
+  .actions { margin-top: 24px; gap: 10px; }
+  .actions .btn { padding-inline: 15px; gap: 8px; font-size: 14px; min-height: 44px; }
+  .courses, .phases { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .lesson h3 { font-size: 19px; }
+  .lesson-copy { padding: 18px 20px; }
+  .roadmap { grid-template-columns: 32% 1fr; }
+  .annotations text, .annotations tspan { font-size: 19px; }
+}
+@media (max-width: 760px) {
+  .wrap { width: 90%; }
+  .site-links a[aria-current], .github span, .sep { display: none; }
+  .tools, .site-links { gap: 16px; }
+  .mark { width: 32px; height: 32px; }
+  .mark svg { width: 24px; }
+  .hero .wrap { flex-direction: column; }
+  .hero .intro { text-align: center; width: 100%; padding: 34px 0 0; }
+  .kicker, .actions { justify-content: center; }
+  .intro p { max-width: 30em; margin-inline: auto; }
+  .intro br { display: initial; }
+  h1 { font-size: clamp(38px, 9vw, 54px); }
+  .assembly { width: min(100%, 470px); margin: 14px 0 6px; }
+  .hero::after { mask-image: linear-gradient(transparent, #000); }
+  .hero::before { display: none; }
+  .actions .btn { padding-inline: 18px; }
+  .tabs { gap: 28px; }
+  .tabs a { height: 55px; gap: 5px; font-size: 14px; }
+  .tabs .icon { width: 17px; }
+  .syllabus { font-size: 14px; gap: 4px; }
+  main.wrap { padding-block: 26px 36px; }
+  .lab + .lab { margin-top: 36px; }
+  .labhead { margin-bottom: 15px; }
+  .labhead h2 { gap: 9px; font-size: 20px; }
+  .tag { font-size: 13px; padding: 4px 8px; }
+  .range { font-size: 13px; }
+  .summary { margin: 0 0 13px; }
+  .phases, .courses { gap: 14px; }
+  .phases a { padding: 13px 14px; }
+  .roadmap .lesson-copy { padding: 17px; }
+}
+@media (max-width: 570px) {
+  header > .row { height: 59px; }
+  .brand { font-size: 16px; }
+  .site-links { display: none; }
+  .kicker { font-size: 11px; gap: 8px; }
+  .kicker .icon { width: 30px; }
+  .intro p { font-size: clamp(14px, 3.8vw, 15px); }
+  .actions { margin-top: 20px; }
+  .actions .btn { padding-inline: 14px; gap: 7px; }
+  .actions .icon { width: 17px; }
+  .assembly { width: min(103%, 470px); margin: 18px 0 4px; }
+  .annotations text, .annotations tspan { font-size: 22px; }
+  .tabs { flex: 1; justify-content: space-between; gap: 0; }
+  .tabs .icon { display: none; }
+  .syllabus { border-left: 1px solid var(--border); padding-left: 14px; font-size: 13px; }
+  .syllabus .icon { width: 15px; }
+  .labhead { gap: 5px; }
+  .labhead h2 { font-size: 18px; }
+  .tag { font-size: 12px; }
+  .range { font-size: 0; }
+  #advanced .range, .range span { font-size: 12px; }
+  .range span::before { display: none; }
+  .courses, .phases, .roadmap { grid-template-columns: 1fr; }
+  .graph { margin-top: -3px; }
+  .lesson-copy, .roadmap .lesson-copy { padding: 15px 18px 18px; }
+  .lesson p { margin-top: 6px; }
+  footer .row { gap: 16px; }
+}
+@media (max-width: 370px) {
+  .intro br { display: none; }
+  .actions .btn { padding-inline: 11px; font-size: 13px; }
+  .tabs a { font-size: 13px; }
+  .syllabus .icon { display: none; }
+  .range { display: none; }
+  .labhead h2 { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  .lesson, .lesson .icon, .phases a, .actions .btn { transition: none; }
+  .lesson:hover, .lesson:hover .icon, .phases a:hover { transform: none; }
+}

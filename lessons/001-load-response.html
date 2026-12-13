@@ -1,1 +1,254 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>负载变化与电源响应</title><link rel="stylesheet" href="../assets/style.css"><nav><a href="../index.html">← 课程首页</a> / 第一课</nav><h1>为什么负载变化会导致电源输出电流、输出电压变化？</h1><p>理解负载阶跃，是理解开关电源电压闭环与电流闭环的关键。</p><h2>1. 负载变化是什么？</h2><p>理想恒压电源连接电阻时，I = U/R，P = UI。负载变重通常意味着在相同电压下需要更多电流和功率。数据中心服务器计算任务增加就是一个例子，但实际服务器并非纯电阻负载。</p><section><label>负载电阻：<output id="rv"></output> Ω<input id="r" type="range" min="1" max="12" value="6"></label><svg viewBox="0 0 340 120" role="img" aria-label="12伏电源与电阻回路"><g stroke="currentColor" fill="none" stroke-width="2"><path d="M50 45 V20 H270 V40 M270 80 V100 H50 V65 M35 45 H65 M40 65 H60"/><rect x="260" y="40" width="20" height="40"/></g><text x="5" y="60" fill="currentColor">12V</text><text x="285" y="65" fill="currentColor" id="rl"></text><path d="M100 20 H210 l-8 -5 m8 5 l-8 5" stroke="#16866c" fill="none" stroke-width="3"/></svg><p>电压 12 V　电流 <output id="i"></output> A　功率 <output id="p"></output> W</p></section><h2>2. 为什么真实电源电压会变化？</h2><p>真实电源存在内部阻抗，电流增大会引起压降。Buck 还有一个重要限制：电感电流不能突变，因此内部供电电流无法瞬间跟上负载需求。</p><h2>3. Buck 遇到负载突变</h2><section><label>工作阶段 <select id="stage"><option value="0">突变前</option><option value="1">突变瞬间</option><option value="2">恢复后</option></select></label><svg viewBox="0 0 340 180" role="img" aria-label="Buck输出电感、电容与负载"><g stroke="currentColor" fill="none" stroke-width="2"><path d="M10 55 H35 q8 -20 16 0 q8 -20 16 0 q8 -20 16 0 H300 V95 M300 135 V155 H10 M175 55 V95 M160 95 H190 M160 105 H190 M175 105 V155"/><rect x="290" y="95" width="20" height="40"/></g><g fill="currentColor" font-size="12"><text x="50" y="25">电感 L</text><text x="190" y="105">电容 C</text><text x="275" y="150">负载</text><text x="100" y="45" id="il"></text><text x="235" y="45" id="load"></text></g><path d="M100 55 H150 l-7 -5 m7 5 l-7 5 M220 55 H270 l-7 -5 m7 5 l-7 5" stroke="#16866c" fill="none" stroke-width="3"/><path id="discharge" d="M175 85 V60 l-5 8 m5 -8 l5 8" stroke="#d97706" fill="none" stroke-width="3"/></svg><p id="explain"></p><small>简化平均模型，忽略开关纹波与寄生参数。</small></section><h2>4. 电容为什么会掉电压？</h2><p>Q = CV。电容放电意味着电荷减少，电压下降。根据基尔霍夫电流定律：</p><div class="formula">C · dVout/dt = IL − Iload</div><table><tr><th>供需关系</th><th>电容状态</th><th>电压</th></tr><tr><td>IL &gt; Iload</td><td>充电</td><td>上升</td></tr><tr><td>IL = Iload</td><td>电荷不变</td><td>不变</td></tr><tr><td>IL &lt; Iload</td><td>放电</td><td>下降</td></tr></table><h2>5. 电压会下降多少？</h2><p>若电流缺口为2A，电容为1000μF，则初始电压下降速度为2000V/s，即2V/ms。</p><section><label>电容量 <select id="cap"><option>470</option><option selected>1000</option><option>2200</option></select> μF</label><p><label>缺口持续时间：<output id="tv"></output> μs<input id="t" type="range" min="0" max="500" step="25" value="100"></label></p><svg viewBox="0 0 340 160" role="img" aria-label="电容放电电压曲线"><g stroke="currentColor" opacity=".3"><path d="M35 15 V135 H325 M35 55 H325 M35 95 H325"/></g><g fill="currentColor" font-size="10"><text x="5" y="19">12V</text><text x="5" y="59">11V</text><text x="5" y="99">10V</text><text x="5" y="139">9V</text><text x="35" y="150">0</text><text x="280" y="150">500 μs</text></g><path id="curve" stroke="#d97706" stroke-width="3" fill="none"/></svg><p>电压跌落 <output id="drop"></output> V；剩余电压 <output id="remain"></output> V</p><small>恒定电流缺口的短时近似，不包含 ESR、控制器响应和电阻负载随电压的变化。</small></section><h2>6. 软件如何恢复电压？</h2><p>负载电流增加 → 电容放电 → 输出电压下降 → ADC 检测误差 → 控制器暂时提高占空比 → 电感电流增加 → 电容重新充电 → 电压恢复。</p><svg viewBox="0 0 340 230" role="img" aria-label="负载阶跃、电感电流和电压恢复的定性波形"><g fill="currentColor" font-size="12"><text x="10" y="15">负载电流</text><text x="10" y="85">电感平均电流</text><text x="10" y="155">输出电压</text></g><path d="M15 55 H90 V30 H325" stroke="#3984ce" fill="none" stroke-width="2.5"/><path d="M15 125 H90 C120 125 140 88 180 92 S240 100 325 100" stroke="#16866c" fill="none" stroke-width="2.5"/><path d="M15 175 H90 C120 175 130 215 160 210 S210 175 260 175 H325" stroke="#d97706" fill="none" stroke-width="2.5"/><path d="M90 20 V220" stroke="currentColor" stroke-dasharray="4 4" opacity=".4"/></svg><small>定性示意，不是精确仿真。</small><table><tr><th>参数</th><th>变化前</th><th>恢复后</th></tr><tr><td>输入电压</td><td>48V</td><td>48V</td></tr><tr><td>输出电压</td><td>12V</td><td>12V</td></tr><tr><td>输出电流</td><td>2A</td><td>4A</td></tr><tr><td>占空比</td><td>25%</td><td>25%</td></tr><tr><td>输出功率</td><td>24W</td><td>48W</td></tr></table><p>理想 Buck 在连续导通稳态下 Vout = D·Vin。功率翻倍，最终占空比却可以不变；真实电路因损耗可能略有不同。</p><h2>7. 与直流母线的关系</h2><div class="formula">Cbus · dVbus/dt = ΣIsource − ΣIload</div><p>多个供电模块与负载共享母线时，电压变化反映净电流对母线电容的充放电。环路相互作用可能引发均流问题和振荡，具体原因取决于拓扑及控制策略。</p><section><strong>核心总结</strong><p>在恒压附近，电流反映功率传递的变化；电容电压反映储能状态；闭环控制负责恢复供需平衡。分析负载突变时，先问电流去了哪里、能量去了哪里。</p></section><script src="../assets/common.js"></script></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 01 课 · Buck 与负载响应 | 电力电子实验室</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23008069'/%3E%3Cpath d='M4 16h6l4-9 5 18 4-9h5' stroke='white' fill='none' stroke-width='2.4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/lab.css">
+  <link rel="stylesheet" href="../assets/catalog.css">
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <script src="../assets/theme.js"></script>
+  <script defer src="../assets/lesson.js"></script>
+</head>
+<body id="top">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="pulse" d="M2 12h5l3-8 4 16 3-8h5"/>
+      <path id="arrow" d="M4 12h16m-7-7 7 7-7 7"/>
+      <path id="back" d="M20 12H4m7-7-7 7 7 7"/>
+      <path id="flask" d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14q2-1 4 0t5 0"/>
+      <path id="list" d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>
+      <path id="quiz-icon" d="M9 5H5v17h14V5h-4M9 3h6v4H9zM9 14l2 2 4-5"/>
+      <path id="book" d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/>
+      <path id="down" d="m6 9 6 6 6-6"/>
+    </defs>
+  </svg>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="../index.html"><span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pulse"/></svg></span>电力电子实验室</a>
+      <div class="tools">
+        <div class="site-links">
+          <a href="../index.html">课程首页</a>
+          <a href="preface.html">课程导读</a>
+          <a href="000-learning-roadmap.html">学习资源</a>
+        </div>
+        <span class="sep"></span>
+        <a class="ct" href="002-half-bridge.html" title="双开关电源">下一课<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <button id="theme" aria-label="切换深色模式" title="切换深色模式">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3A9.2 9.2 0 1 0 21 14Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero electronic-load">
+    <div class="wrap">
+      <div class="intro">
+        <div class="kicker">
+          <svg class="icon" viewBox="0 0 36 16" aria-hidden="true"><path d="M1 13h6V3h8v10h7V3h8v10h5"/></svg>
+          第 01 课 <span></span> 工作问题与物理直觉
+        </div>
+        <h1>Buck 与负载响应</h1>
+        <p>为什么负载变化会导致电源<span>输出电流、输出电压变化？</span></p>
+        <div class="actions">
+          <a class="btn primary" href="#lab-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>动手实验</a>
+          <a class="btn" href="#summary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#book"/></svg>本课小结</a>
+        </div>
+      </div>
+      <div class="instrument">
+        <svg class="trace" viewBox="0 0 720 220" aria-hidden="true">
+          <path d="M0 114H99C119 114 120 175 143 175S170 88 201 88S233 121 255 118H436C467 118 474 66 504 66S539 134 567 134S592 114 620 114H715"/>
+          <path class="reference" d="M0 86H99V32H715"/>
+        </svg>
+        <img src="../assets/electronic-load.webp" width="1774" height="887" fetchpriority="high" alt="电子负载的初始读数为 12.00 V 和 2.00 A">
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap reader">
+    <nav class="outline" aria-label="本课目录">
+      <div class="outline-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#list"/></svg>本课目录</div>
+      <button id="outline-toggle" aria-expanded="false" aria-controls="outline-links">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#list"/></svg>本课目录 <span id="location-label"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#down"/></svg>
+      </button>
+      <div id="outline-links">
+          <a href="#load-change" aria-current="location"><span>01</span>负载变化</a>
+          <a href="#lab-1" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>电阻、电流与功率</a>
+          <a href="#source"><span>02</span>真实电源的压降</a>
+          <a href="#buck"><span>03</span>Buck 负载突变</a>
+          <a href="#lab-2" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>电流路径</a>
+          <a href="#capacitor"><span>04</span>电容充放电</a>
+          <a href="#drop-estimate"><span>05</span>估算电压跌落</a>
+          <a href="#lab-3" class="experiment-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>电压跌落估算</a>
+          <a href="#feedback"><span>06</span>闭环恢复</a>
+          <a href="#bus"><span>07</span>直流母线</a>
+          <a href="#summary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#book"/></svg>本课小结</a>
+      </div>
+    </nav>
+
+    <main class="reading">
+      <h2 id="load-change"><span class="section-number">01</span>负载变化是什么？</h2>
+      <p>理解负载阶跃，是理解开关电源电压闭环与电流闭环的关键。</p>
+      <p>理想恒压电源连接电阻时，<strong>I = U/R，P = UI</strong>。负载变重通常意味着在相同电压下需要更多电流和功率。数据中心服务器计算任务增加就是一个例子，但实际服务器并非纯电阻负载。</p>
+      <div class="demo" id="lab-1">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 1</span>12 V 恒压下，电阻如何影响电流和功率？</h3>
+        <div class="bench">
+          <div class="plot">
+            <svg viewBox="0 0 340 158" role="img" aria-label="12 伏电源与电阻回路">
+              <g class="wire">
+                <path d="M55 74V32H266V60M266 100V128H55V86M37 74H73M44 86H66"/>
+                <rect x="256" y="60" width="20" height="40" rx="1"/>
+              </g>
+              <path d="M105 32H196l-8-5m8 5-8 5" class="flow"/>
+              <g font-size="14" font-weight="600">
+                <text x="7" y="85">12 V</text>
+                <text x="287" y="85" id="rl"></text>
+                <text x="45" y="64">+</text><text x="45" y="104">−</text>
+                <text x="151" y="23" class="green">I</text>
+              </g>
+            </svg>
+          </div>
+          <div class="controls">
+            <div class="slider">
+              <label for="r" id="r-label">负载电阻</label>
+              <span><output id="rv" for="r"></output> <span id="r-unit">Ω</span></span>
+              <input aria-labelledby="r-label r-unit" id="r" type="range" min="1" max="12" value="6">
+            </div>
+            <div class="metrics">
+              <div class="metric"><small>电流</small><strong><output id="i" for="r"></output> A</strong></div>
+              <div class="metric"><small>功率</small><strong><output id="p" for="r"></output> W</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2 id="source"><span class="section-number">02</span>为什么真实电源电压会变化？</h2>
+      <p>真实电源存在内部阻抗，电流增大会引起压降。Buck 还有一个重要限制：<strong>电感电流不能突变</strong>，因此内部供电电流无法瞬间跟上负载需求。</p>
+
+      <h2 id="buck"><span class="section-number">03</span>Buck 遇到负载突变</h2>
+      <p>Buck 起初稳定输出 12 V，负载电流为 2 A。负载电流突然增至 4 A 时，多出的 2 A 从哪里来？</p>
+      <div class="demo" id="lab-2">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 2</span>跟踪负载突变前后的电流路径</h3>
+        <div class="bench">
+          <div class="plot">
+            <svg viewBox="0 0 340 180" role="img" aria-label="Buck 输出电感、电容与负载">
+              <g class="wire">
+                <path d="M12 55H28q9-24 18 0q9-24 18 0q9-24 18 0H284V88M284 128V155H12M172 55V98M155 98H189M155 108H189M172 108V155"/>
+                <rect x="274" y="88" width="20" height="40"/>
+              </g>
+              <g fill="currentColor"><circle cx="172" cy="55" r="3"/><circle cx="172" cy="155" r="3"/></g>
+              <g font-size="13">
+                <text x="31" y="28">电感 L</text><text x="197" y="107">电容 C</text><text x="300" y="113">负载</text>
+                <text x="110" y="41" id="il" class="green"></text><text x="222" y="41" id="load" class="green"></text>
+              </g>
+              <path class="flow" d="M97 55H149l-7-5m7 5-7 5M211 55H263l-7-5m7 5-7 5"/>
+              <path id="discharge" class="flow" d="M172 89V62l-5 8m5-8 5 8"/>
+            </svg>
+          </div>
+          <div class="controls">
+            <label class="select-field">工作阶段
+              <select id="stage">
+                <option value="0">突变前</option>
+                <option value="1">突变瞬间</option>
+                <option value="2">恢复后</option>
+              </select>
+            </label>
+            <p id="explain" class="note" aria-live="polite"></p>
+          </div>
+        </div>
+        <small>简化平均模型，忽略开关纹波与寄生参数。</small>
+      </div>
+
+      <h2 id="capacitor"><span class="section-number">04</span>电容为什么会掉电压？</h2>
+      <p>Q = CV。电容放电意味着电荷减少，电压下降。根据基尔霍夫电流定律：</p>
+      <div class="formula">C · dV<sub>out</sub>/dt = I<sub>L</sub> − I<sub>load</sub></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>供需关系</th><th>电容状态</th><th>电压</th></tr></thead>
+        <tbody>
+          <tr><td>I<sub>L</sub> &gt; I<sub>load</sub></td><td>充电</td><td>上升</td></tr>
+          <tr><td>I<sub>L</sub> = I<sub>load</sub></td><td>电荷不变</td><td>不变</td></tr>
+          <tr><td>I<sub>L</sub> &lt; I<sub>load</sub></td><td>放电</td><td>下降</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="drop-estimate"><span class="section-number">05</span>电压会下降多少？</h2>
+      <p>若电流缺口为 2 A，电容为 1000 μF，则初始电压下降速度为 2000 V/s，即 2 V/ms。</p>
+      <div class="demo" id="lab-3">
+        <h3><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#flask"/></svg>实验 3</span>估算电容放电引起的电压跌落</h3>
+        <div class="bench">
+          <div class="plot">
+            <svg viewBox="0 0 340 160" role="img" aria-label="电容放电电压曲线">
+              <path class="axis" d="M35 15V135H325"/>
+              <path class="grid" d="M35 15H325M35 55H325M35 95H325"/>
+              <g font-size="11">
+                <text x="5" y="19">12 V</text><text x="5" y="59">11 V</text>
+                <text x="5" y="99">10 V</text><text x="5" y="139">9 V</text>
+                <text x="35" y="150">0</text><text x="280" y="150">500 μs</text>
+              </g>
+              <path id="curve" stroke="var(--orange)" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="controls">
+            <label class="select-field">电容量
+              <select id="cap">
+                <option value="470">470 μF</option>
+                <option value="1000" selected>1000 μF</option>
+                <option value="2200">2200 μF</option>
+              </select>
+            </label>
+            <div class="slider">
+              <label for="t" id="t-label">缺口持续时间</label>
+              <span><output id="tv" for="t"></output> <span id="t-unit">μs</span></span>
+              <input aria-labelledby="t-label t-unit" id="t" type="range" min="0" max="500" step="25" value="100">
+            </div>
+            <div class="metrics">
+              <div class="metric"><small>电压跌落</small><strong><output id="drop" for="t cap"></output> V</strong></div>
+              <div class="metric"><small>剩余电压</small><strong><output id="remain" for="t cap"></output> V</strong></div>
+            </div>
+          </div>
+        </div>
+        <small>恒定电流缺口的短时近似，不包含 ESR、控制器响应和电阻负载随电压的变化。</small>
+      </div>
+
+      <h2 id="feedback"><span class="section-number">06</span>软件如何恢复电压？</h2>
+      <p>负载电流增加 → 电容放电 → 输出电压下降 → ADC 检测误差 → 控制器暂时提高占空比 → 电感电流增加 → 电容重新充电 → 电压恢复。</p>
+      <div class="plot recovery">
+        <svg viewBox="0 0 340 230" role="img" aria-label="负载阶跃、电感电流和电压恢复的定性波形"><g fill="currentColor" font-size="12"><text x="10" y="15">负载电流</text><text x="10" y="85">电感平均电流</text><text x="10" y="155">输出电压</text></g>
+          <path d="M15 55 H90 V30 H325" stroke="var(--blue)" fill="none" stroke-width="2.5"/>
+          <path d="M15 125 H90 C120 125 140 88 180 92 S240 100 325 100" stroke="var(--green)" fill="none" stroke-width="2.5"/>
+          <path d="M15 175 H90 C120 175 130 215 160 210 S210 175 260 175 H325" stroke="var(--orange)" fill="none" stroke-width="2.5"/>
+          <path d="M90 20 V220" stroke="currentColor" stroke-dasharray="4 4" opacity=".4"/>
+        </svg>
+      </div>
+      <small>定性示意，不是精确仿真。</small>
+      <div class="tablewrap"><table>
+        <thead><tr><th>参数</th><th>变化前</th><th>恢复后</th></tr></thead>
+        <tbody>
+          <tr><td>输入电压</td><td>48V</td><td>48V</td></tr>
+          <tr><td>输出电压</td><td>12V</td><td>12V</td></tr>
+          <tr><td>输出电流</td><td>2A</td><td>4A</td></tr>
+          <tr><td>占空比</td><td>25%</td><td>25%</td></tr>
+          <tr><td>输出功率</td><td>24W</td><td>48W</td></tr>
+        </tbody>
+      </table></div>
+      <p>理想 Buck 在连续导通稳态下 V<sub>out</sub> = D·V<sub>in</sub>。功率翻倍，最终占空比却可以不变。真实电路因损耗可能略有不同。</p>
+
+      <h2 id="bus"><span class="section-number">07</span>与直流母线的关系</h2>
+      <div class="formula">C<sub>bus</sub> · dV<sub>bus</sub>/dt = ΣI<sub>source</sub> − ΣI<sub>load</sub></div>
+      <p>多个供电模块与负载共享母线时，电压变化反映净电流对母线电容的充放电。环路相互作用可能引发均流问题和振荡，具体原因取决于拓扑及控制策略。</p>
+
+      <h2 id="summary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#book"/></svg>本课小结</h2>
+      <p class="note">在恒压附近，电流反映功率传递的变化，电容电压反映储能状态，闭环控制负责恢复供需平衡。分析负载突变时，先问电流去了哪里、能量去了哪里。</p>
+    </main>
+  </div>
+  <footer>
+    <div class="wrap row">
+      <a href="../index.html">返回首页</a>
+      <a class="ct" href="002-half-bridge.html">第 2 课<span> · 双开关电源</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
+  <script src="../assets/common.js"></script>
+</body>
+</html>
