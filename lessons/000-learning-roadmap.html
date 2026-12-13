@@ -5,7 +5,7 @@
 .book{display:grid;grid-template-columns:clamp(90px,24vw,140px) minmax(0,1fr);gap:16px;align-items:start}.book-cover{display:block;text-decoration:none;min-width:0}.book-cover img{width:100%;height:auto;max-height:210px;object-fit:contain;display:block;border-radius:5px;background:white;box-shadow:0 2px 8px #0002}.cover-fallback{font-size:.8em;text-align:center;padding:12px 4px;border:1px solid #8885;border-radius:6px}.cover-fallback:not([hidden]){display:block}.book-copy p{margin:.5em 0}.book-meta{overflow-wrap:anywhere}@media(max-width:450px){.book{gap:12px}.book-copy h3{font-size:1.02em;line-height:1.45}.book-copy p{font-size:.93em}}</style></head><body>
 <nav><a href="../index.html">← 课程首页</a><a href="001-load-response.html">第一课 · Buck 与动态响应 →</a></nav>
 <p class="tag">LESSON 00 · 学习路线与阅读指南</p>
-<h1>软件工程师如何系统学习电力电子？</h1>
+<h1>软件工程师如何系统学习电力电子？</h1><p><b>新版课程导航：</b>第 1～30 课为工作问题与物理直觉，第 31～75 课为核心理论，第 76 课起为工程进阶。工作问题与理论可以并行学习。本页书单、实验及三个月阅读建议仍可按需参考，不是必修进度。详见<a href="preface.html">课程前言</a>。</p>
 <p class="lead">从电路原理出发，理解电能变换、反馈控制与真实电源系统；让过去的通信、C++、嵌入式经验成为跨层解决问题的优势。</p>
 <p>不必照搬大学电气工程专业的全部培养路线。以真实工程问题为起点，逐步建立知识链。比如并联电源为什么会均流失衡？母线电压为什么会振荡？MCU 又如何通过采样和 PWM 改变这些物理过程？</p>
 <div class="steps">
@@ -34,7 +34,7 @@
 <p>推荐德州仪器（TI）的 <a href="https://www.ti.com.cn/zh-cn/about-ti/events/power-supply-design-seminar.html" target="_blank" rel="noopener noreferrer">电源设计研讨会</a> 和 <a href="https://www.ti.com.cn/zh-cn/design-development/educational-resources/video/series/power-tips" target="_blank" rel="noopener noreferrer">电源设计小贴士</a>。厂商的 Application Note 往往能把理论和真实设计连接起来。</p>
 <div class="tablewrap"><table><thead><tr><th>中文关键词</th><th>英文关键词</th></tr></thead><tbody>
 <tr><td>并联均流</td><td>Current Sharing</td></tr><tr><td>下垂控制</td><td>Droop Control</td></tr><tr><td>母线电压稳定性</td><td>DC Bus Stability</td></tr><tr><td>环路补偿</td><td>Loop Compensation</td></tr><tr><td>电压电流双闭环</td><td>Dual-loop Control</td></tr><tr><td>小信号建模</td><td>Small-signal Modeling</td></tr><tr><td>负增量阻抗</td><td>Negative Incremental Impedance</td></tr><tr><td>数字电源控制</td><td>Digital Power Control</td></tr><tr><td>LLC 谐振变换器</td><td>LLC Resonant Converter</td></tr></tbody></table></div>
-<h2>四、未来三个月的阅读路线</h2>
+<h2>四、可选的三个月阅读路线</h2>
 <p>这是一份建议节奏，而非必须完成的任务。勾选后，进度保存在当前浏览器中（不跨设备同步）。</p>
 <div class="demo check" id="plan"><label for="progress">学习进度：<output id="count">0/12</output></label><progress id="progress" max="12" value="0"></progress>
 <h3>第一个月 · 建立电气直觉</h3><label><input type="checkbox" data-key="0">电压、电流、功率、能量</label><label><input type="checkbox" data-key="1">电容充放电与电感储能</label><label><input type="checkbox" data-key="2">电源等效模型与并联电源</label><label><input type="checkbox" data-key="3">MOSFET 与 PWM</label>
